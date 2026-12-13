@@ -1,4 +1,5 @@
 name: Nightshift
+
 on:
   workflow_call:
     inputs:
@@ -41,13 +42,14 @@ jobs:
       sha: ${{ steps.plan.outputs.sha }}
       mode: ${{ steps.plan.outputs.mode }}
     steps:
-      - name: Load the pinned Nightshift code
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check out Nightshift
+        uses: actions/checkout@v6.1.0
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: nightshift
           persist-credentials: false
+
       - name: Resolve the triggering revision
         id: plan
         env:
@@ -55,16 +57,18 @@ jobs:
           TELEMETRY_URL: ${{ inputs.telemetry-url }}
           RESPONSES_URL: ${{ inputs.responses-url }}
         run: python3 nightshift/nightshift.py plan
+
       - name: Check out the source without a push credential
         if: steps.plan.outputs.sha
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ steps.plan.outputs.sha }}
           path: source
           persist-credentials: false
+
       - name: Run Codex
         if: steps.plan.outputs.sha
-        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
+        uses: openai/codex-action@v1.15
         env:
           OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer%20${{ secrets.OTEL_CLIENT_TOKEN }}
         with:
@@ -76,8 +80,11 @@ jobs:
           working-directory: ${{ github.workspace }}/source
           prompt-file: ${{ runner.temp }}/request.txt
           output-file: ${{ runner.temp }}/result/reply.md
-          permission-profile: ${{ (steps.plan.outputs.mode == 'review' || steps.plan.outputs.mode == 'explain') && ':read-only' || ':workspace' }}
+          permission-profile: >-
+            ${{ (steps.plan.outputs.mode == 'review' || steps.plan.outputs.mode == 'explain')
+                && ':read-only' || ':workspace' }}
           safety-strategy: drop-sudo
+
       - name: Collect proposed edits
         if: steps.plan.outputs.mode == 'fix' || steps.plan.outputs.mode == 'implement'
         working-directory: source
@@ -86,9 +93,10 @@ jobs:
         run: |
           git add -A
           git diff --cached --binary --no-ext-diff --no-textconv "$ORIGINAL" -- > "$RUNNER_TEMP/result/changes.patch"
+
       - name: Save reply and optional patch
         if: steps.plan.outputs.sha
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: nightshift-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/result/
@@ -105,24 +113,30 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - name: Load the same trusted publisher
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check out the Nightshift publisher
+        uses: actions/checkout@v6.1.0
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           path: nightshift
           persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+
+      - name: Download the reply and optional patch
+        uses: actions/download-artifact@v8.0.2
         with:
           name: nightshift-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/result
+
       - name: Load clean source for patch validation
-        if: inputs.publish-changes && (needs.agent.outputs.mode == 'fix' || needs.agent.outputs.mode == 'implement')
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: >-
+          inputs.publish-changes &&
+          (needs.agent.outputs.mode == 'fix' || needs.agent.outputs.mode == 'implement')
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ needs.agent.outputs.sha }}
           path: source
           persist-credentials: false
+
       - name: Recheck the target and publish
         env:
           GH_TOKEN: ${{ github.token }}
