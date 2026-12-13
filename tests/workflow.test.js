@@ -86,9 +86,21 @@ test("only a posted comment trips the findings job", () => {
 });
 
 test("only the fixer checks out with App credentials", () => {
-  expect(jobs.review.secrets.NIGHTSHIFT_APP_PRIVATE_KEY).toBeUndefined();
+  expect(JSON.stringify(review.jobs.agent)).not.toContain("NIGHTSHIFT_APP_PRIVATE_KEY");
   expect(review.jobs.agent.permissions.contents).toBe("read");
   expect(fix.jobs.agent.permissions.contents).toBe("read");
   const checkout = fix.jobs.safe_outputs.steps.find(step => step.uses?.startsWith("actions/checkout@"));
   expect(checkout.with.token).toBe("${{ steps.safe-outputs-app-token.outputs.token }}");
+});
+
+test("the review comment uses the App identity without a code-write token", () => {
+  const steps = review.jobs.safe_outputs.steps;
+  const token = steps.find(step => step.id === "add-comment-app-token");
+  expect(jobs.review.secrets.NIGHTSHIFT_APP_PRIVATE_KEY).toBe("${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}");
+  expect(token.with["private-key"]).toBe(jobs.review.secrets.NIGHTSHIFT_APP_PRIVATE_KEY);
+  expect(token.with.repositories).toBe("${{ github.event.repository.name }}");
+  expect(token.with["permission-contents"]).toBeUndefined();
+  const publish = steps.find(step => step.id === "process_safe_outputs");
+  const config = JSON.parse(publish.env.GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG);
+  expect(config.add_comment["github-token"]).toBe("${{ steps.add-comment-app-token.outputs.token }}");
 });

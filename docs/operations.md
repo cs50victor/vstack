@@ -2,7 +2,7 @@
 
 ## Configure the calling repository
 
-Create a [GitHub App](https://docs.github.com/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) with webhooks disabled. Install it only on the repositories you trust. Give it **Contents** and **Issues** read/write, **Actions** and **Pull requests** read. The generated fixer uses the App for publication and run completion. The App’s Git credentials let its push trigger fresh checks. No webhook server or Codex GitHub App is needed.
+Use an existing GitHub App or create a [private App](https://docs.github.com/apps/creating-github-apps/registering-a-github-app/registering-a-github-app) with webhooks disabled. Install it only on the repositories you trust. Give it **Contents**, **Issues** and **Pull requests** read/write and **Actions** read. The generated fixer uses the App for publication and run completion. The App’s Git credentials let its push trigger fresh checks. No webhook server or Codex GitHub App is needed.
 
 In **Settings → Secrets and variables → Actions**, configure the following values.
 
@@ -18,6 +18,12 @@ In **Settings → Secrets and variables → Actions**, configure the following v
 
 GitHub-hosted runners need HTTPS access to the host. It serves `/v1/responses` and forwards `/otel/v1/traces` and `/otel/v1/logs` to your telemetry provider. Keep the provider’s ingestion key on the gateway.
 
+## Who posts
+
+GitHub shows the App’s bot login on each review comment. For example, both `bug-catcher` and `code-quality` can post as `my-nightshift[bot]`. The heading identifies the reviewer. Set `NIGHTSHIFT_APP_BOT` to the actual App login so its pushes trigger reviews. Changing this variable alone does not rename the bot.
+
+The comment step uses a short-lived App token limited to Issues and Pull requests in the calling repository. The model receives no App private key. A private key can mint tokens for any installation of that App, so use a dedicated App when an existing one has access to unrelated repositories.
+
 ## What runs
 
 The [example](../examples/agent.yml) targets personal repositories. Agents run on the owner’s same-repository PRs when opened or updated by the owner or the configured App. Only the owner’s first run for each push can start a repair. Forks and other contributors run the ordinary test job only. Only give trusted users write access to branches and workflow files in repositories with these secrets.
@@ -26,7 +32,7 @@ The [reviewer](../.github/workflows/review.md) reads its instructions from the P
 
 The [fixer](../.github/workflows/fix.md) reads failed job logs and review comments for the current commit. It can request one push to the triggering PR through gh-aw’s protected-file checks. If it cannot safely fix the problem it uses `noop`. A failure in the original run stays red. Look at the new commit’s checks to see whether the repair worked.
 
-Keep the test jobs you want repaired in this workflow. If you add or rename a job, update both `fix.needs` and `fix.if`. Independent workflows are outside this trigger. For reviews alone, remove the fix job and omit the App settings.
+Keep the test jobs you want repaired in this workflow. If you add or rename a job, update both `fix.needs` and `fix.if`. Independent workflows are outside this trigger. For reviews alone, remove the fix job and keep the App credentials for comments.
 
 ## Inspect a run
 

@@ -33,6 +33,11 @@ tools:
     toolsets: [pull_requests, repos]
 safe-outputs:
   add-comment:
+    github-app:
+      client-id: ${{ vars.NIGHTSHIFT_APP_ID }}
+      private-key: ${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}
+      owner: ${{ github.repository_owner }}
+      repositories: ["${{ github.event.repository.name }}"]
     target: triggering
     max: 1
 jobs:

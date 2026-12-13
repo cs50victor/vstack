@@ -2,7 +2,7 @@
 
 Run Codex reviews and one automatic repair on GitHub-hosted runners with [GitHub Agentic Workflows](https://github.github.com/gh-aw/).
 
-- **Review** runs each Markdown reviewer independently. A clean review passes silently. Findings produce one PR comment and fail that reviewer’s check.
+- **Review** runs each Markdown reviewer independently. A clean review passes silently. The GitHub App posts one comment per reviewer with findings, names the reviewer in the heading and fails its check.
 - **Fix** waits for tests and all reviewers. If either fails, one fixer can push a single repair to the PR branch. The App’s push runs the checks again without triggering another fix.
 
 ## Install
