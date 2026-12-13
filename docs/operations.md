@@ -81,4 +81,4 @@ Prompts, diffs, tool results, failure logs and replies can reach configured serv
 
 ## Tests
 
-Run `bash tests/workflow.sh` with Ruby, Git, jq and Bash. CI also checks workflow syntax and runs both example agents against local Responses and telemetry fixtures using dummy credentials.
+Run `bash tests/workflow.sh` with Bash, Git and jq. It exercises the [Bash scripts](../scripts) directly with synthetic GitHub events and real Git patches. CI also runs ShellCheck, checks workflow syntax and runs both example agents against local Responses and telemetry fixtures using dummy credentials.

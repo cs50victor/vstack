@@ -6,14 +6,7 @@ export ROOT="$PWD"
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"
-ruby -ryaml -e '
-  jobs = YAML.safe_load(File.read(ARGV.first), aliases: true).fetch("jobs")
-  jobs.each_value do |job|
-    job.fetch("steps").each do |step|
-      File.write(step["id"] + ".sh", step["run"]) if step["run"] && step["id"]
-    end
-  end
-' "$ROOT/.github/workflows/agent.yml"
+export GITHUB_WORKSPACE="$scratch"
 
 export GITHUB_REPOSITORY=owner/repo GITHUB_RUN_ID=101 GITHUB_EVENT_NAME=pull_request
 export GITHUB_OUTPUT="$scratch/output" GITHUB_EVENT_PATH="$scratch/event.json"
@@ -28,38 +21,48 @@ gh() {
     "api repos/owner/repo") echo main ;;
     "api repos/owner/repo/pulls/7")
       jq -n --arg repo "$PR_HEAD" --arg sha "$SHA" '{
-        state:"open",user:{id:1},head:{ref:"feature",sha:$sha,repo:{full_name:$repo}},base:{ref:"main"}}' ;;
+        state:"open",user:{id:1},head:{ref:"feature",sha:$sha,repo:{full_name:$repo}},base:{ref:"main"}}'
+      ;;
     "api repos/owner/repo/contents/.github/agents/"*.md) cat "$ROOT/examples/agents/${2##*/}" ;;
     "api repos/owner/repo/commits/$SHA") jq -n --arg msg "$MESSAGE" '{author:{id:1},commit:{message:$msg}}' ;;
     "pr diff") echo "fixture diff" ;;
     "run view") echo "fixture failure" ;;
-    "api graphql") cat > "$RUNNER_TEMP/mutation.json"; echo "commit" ;;
+    "api graphql")
+      cat >"$RUNNER_TEMP/mutation.json"
+      echo "commit"
+      ;;
     "api repos/owner/repo/issues/7/comments") cp "$RUNNER_TEMP/comment.md" "$RUNNER_TEMP/posted" ;;
     "api repos/owner/repo/issues/7") echo '{"state":"open","user":{"id":1},"title":"Issue title","body":"Details"}' ;;
     "api repos/owner/repo/commits/main") echo "$SHA" ;;
-    "api repos/owner/repo/git/refs") echo "$*" > "$RUNNER_TEMP/branch" ;;
-    "api repos/owner/repo/pulls") echo "$*" > "$RUNNER_TEMP/draft" ;;
-    *) echo "Unexpected gh call: $*" >&2; return 1 ;;
+    "api repos/owner/repo/git/refs") echo "$*" >"$RUNNER_TEMP/branch" ;;
+    "api repos/owner/repo/pulls") echo "$*" >"$RUNNER_TEMP/draft" ;;
+    *)
+      echo "Unexpected gh call: $*" >&2
+      return 1
+      ;;
   esac
 }
 export -f gh
-step() { bash -eo pipefail "$scratch/$1.sh"; }
+step() { bash "$ROOT/scripts/$1.sh"; }
 reject() {
-  if step "$1"; then echo "Unexpected success in $1" >&2; exit 1; fi
+  if step "$1"; then
+    echo "Unexpected success in $1" >&2
+    exit 1
+  fi
 }
 skip() {
-  : > "$GITHUB_OUTPUT"
-  step target
+  : >"$GITHUB_OUTPUT"
+  step resolve-target
   test ! -s "$GITHUB_OUTPUT"
 }
 
 jq -n --arg sha "$SHA" '{
   sender:{id:1},repository:{id:2,owner:{type:"User",id:1}},
-  number:7,pull_request:{head:{sha:$sha}}}' > "$GITHUB_EVENT_PATH"
-step target
+  number:7,pull_request:{head:{sha:$sha}}}' >"$GITHUB_EVENT_PATH"
+step resolve-target
 grep -qx "sha=$SHA" output
-step prompt
-step telemetry
+step prepare-prompt
+step configure-telemetry
 grep -q "fixture diff" prompt.md
 grep -Fq "\"nightshift.agent\" = \"$AGENT\"" codex-home/config.toml
 
@@ -67,73 +70,72 @@ if [[ -n "${1:-}" ]]; then
   grep -Fq "$(head -1 "$ROOT/examples/agents/$AGENT.md")" prompt.md
   cp prompt.md "$2/prompt.md"
   cp -R codex-home result "$2/"
-  sed "s|https://gateway.example|http://127.0.0.1:18492|g" codex-home/config.toml > "$2/codex-home/config.toml"
+  sed "s|https://gateway.example|http://127.0.0.1:18492|g" codex-home/config.toml >"$2/codex-home/config.toml"
   exit 0
 fi
 
-AGENT=code-quality step prompt
+AGENT=code-quality step prepare-prompt
 grep -q 'maintainability' prompt.md
-AGENT=missing reject prompt
-AGENT=../escape reject target
-ORIGINAL=old ORIGINAL_BRANCH=feature reject current
+AGENT=missing reject prepare-prompt
+AGENT=../escape reject resolve-target
+ORIGINAL=old ORIGINAL_BRANCH=feature reject check-revision
 PR_HEAD=outsider/fork skip
-jq '.sender.id = 3' event.json > outsider.json
+jq '.sender.id = 3' event.json >outsider.json
 GITHUB_EVENT_PATH="$scratch/outsider.json" skip
-jq '.pull_request.head.sha = "old"' event.json > stale.json
+jq '.pull_request.head.sha = "old"' event.json >stale.json
 GITHUB_EVENT_PATH="$scratch/stale.json" skip
 
 export GITHUB_EVENT_NAME=workflow_run WRITE=true
 jq '. + {action:"completed",workflow_run:{id:12,event:"pull_request",conclusion:"failure",
   head_sha:.pull_request.head.sha,head_repository:{id:2},actor:{id:1},run_attempt:1,
-  pull_requests:[{number:7}]}}' event.json > ci.json
+  pull_requests:[{number:7}]}}' event.json >ci.json
 export GITHUB_EVENT_PATH="$scratch/ci.json"
-step target
+step resolve-target
 grep -qx "sha=$SHA" output
-step prompt
+step prepare-prompt
 grep -q 'fixture failure' prompt.md
 MESSAGE='Nightshift-Run: 9' skip
 
 git init -q source
 cd source
-echo old > old.txt
+echo old >old.txt
 git add old.txt
 git -c user.name=Test -c user.email=test@example.org -c commit.gpgsign=false commit -qm initial
 make_patch() {
-  git add -A
-  git diff --cached --binary > "$RUNNER_TEMP/result/changes.patch"
+  SHA=$(git rev-parse HEAD) step collect-patch
   git reset -q HEAD
 }
 for file in .github/workflows/bad.yml nested/AGENTS.md binary link; do
   mkdir -p "$(dirname "$file")"
   case "$file" in
-    binary) printf '\0' > "$file" ;;
+    binary) printf '\0' >"$file" ;;
     link) ln -s old.txt "$file" ;;
-    *) echo blocked > "$file" ;;
+    *) echo blocked >"$file" ;;
   esac
   make_patch
-  reject patch
+  reject validate-patch
   rm "$file"
 done
 rm old.txt
-echo new > new.txt
+echo new >new.txt
 make_patch
-step patch
+step validate-patch
 grep -qx 'changed=true' "$GITHUB_OUTPUT"
-echo 'Fixed @someone' > "$RUNNER_TEMP/result/reply.md"
+echo 'Fixed @someone' >"$RUNNER_TEMP/result/reply.md"
 CHANGED=true HAS_WRITER=false reject publish
 CHANGED=true HAS_WRITER=true step publish
 cd "$scratch"
 jq -e --arg sha "$SHA" '.variables.input | .expectedHeadOid == $sha and
   .fileChanges.additions == [{path:"new.txt",contents:"bmV3Cg=="}] and
-  .fileChanges.deletions == [{path:"old.txt"}]' mutation.json > /dev/null
+  .fileChanges.deletions == [{path:"old.txt"}]' mutation.json >/dev/null
 grep -q 'commit' posted
 if grep -q '@someone' posted; then exit 1; fi
 
 export GITHUB_EVENT_NAME=issue_comment KIND=issue BRANCH=main GITHUB_EVENT_PATH="$scratch/issue-event.json"
-jq '. + {action:"created",issue:{number:7},comment:{user:{id:1},body:"/vic implement"}}' event.json > issue-event.json
-step target
+jq '. + {action:"created",issue:{number:7},comment:{user:{id:1},body:"/vic implement"}}' event.json >issue-event.json
+step resolve-target
 grep -qx 'kind=issue' output
-step prompt
+step prepare-prompt
 grep -q 'Issue title' prompt.md
 CHANGED=true HAS_WRITER=true step publish
 grep -q 'refs/heads/nightshift/bug-catcher-7-101' branch
