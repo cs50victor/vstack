@@ -38,7 +38,9 @@ To enable writes, set `publish-changes: true` in the caller and supply `NIGHTSHI
 * Fixes commit to the current PR branch. Implementations create a new branch and a draft PR. Humans merge.
 * The agent job uses a read-only GitHub token. A fresh publisher validates the patch against a clean checkout, checks the live head and commits with GitHub's `expectedHeadOid`. It runs no proposed code.
 * The publisher accepts up to 30 regular text files, a 256,000-byte patch and 512,000 bytes of resulting added or updated files. It rejects hidden paths, executable files, symlinks and `AGENTS.md`. A rejected patch remains available for inspection.
-* Keep branch protections and review enabled. Model-generated changes can affect code later executed by CI. Only use trusted branches and restrict who can modify workflows or repository settings. Pin callers to reviewed commit SHAs.
+* Keep branch protections and review enabled. Model-generated changes can affect code later executed by CI. Only use trusted branches and restrict who can modify workflows or repository settings. The example pins v1.0.0 by commit SHA. Keep this pin when installing and review any upgrade before changing it.
+
+**Trigger safety:** Security scanners flag `issue_comment` and `workflow_run` because they can access repository secrets even when an outsider supplies the event. Keep the owner and same-repository checks in place. The publisher reads only artifacts from its own Nightshift run. Never execute code from a fork or download build artifacts from the triggering CI run in a job with credentials.
 
 ## CI and telemetry
 

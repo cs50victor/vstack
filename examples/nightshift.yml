@@ -26,7 +26,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: cs50victor/nightshift-actions/.github/workflows/nightshift.yml@v1
+    uses: cs50victor/nightshift-actions/.github/workflows/nightshift.yml@990985ec22f68b2622ca2337bfc70eaffd37cf88 # v1.0.0
     with:
       responses-url: ${{ vars.NIGHTSHIFT_RESPONSES_URL }}
       telemetry-url: ${{ vars.NIGHTSHIFT_TELEMETRY_URL }}
