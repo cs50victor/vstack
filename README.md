@@ -1,6 +1,6 @@
 # Nightshift Actions
 
-Run Codex on GitHub-hosted runners from a PR conversation, an issue, or failed CI. One reusable workflow handles personal repositories. Each repository gets a small [caller workflow](examples/nightshift.yml).
+Run Codex on GitHub-hosted runners from a PR conversation, an issue, or failed CI. One reusable workflow handles personal repositories. Each repository gets a small [caller workflow](examples/agent.yml).
 
 | Trigger | What happens |
 | --- | --- |
@@ -15,7 +15,7 @@ Use `/vic` instead of `@vicatnight` to avoid notifying a GitHub user. Commands g
 ## Install
 
 1. In the **target repository**, open **Settings → Secrets and variables → Actions**. Configure the values below. Keep credentials out of workflow files.
-2. Copy [examples/nightshift.yml](examples/nightshift.yml) to `.github/workflows/nightshift.yml` on the default branch. Change `[CI]` to the exact workflow **name** of your PR checks. Remove the `workflow_run` block for manual commands only.
+2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch. Change `[CI]` to the exact workflow **name** of your PR checks. Remove the `workflow_run` block for manual commands only.
 3. On your own same-repository PR, comment `/vic review`. Follow **Actions → Nightshift** for the run and look for the reply in the PR conversation.
 
 | Actions setting | Kind | Example or purpose |
