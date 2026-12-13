@@ -1,7 +1,6 @@
 ---
 engine:
   id: codex
-  version: "0.175.0"
   model-provider: openai
   env:
     OPENAI_BASE_URL: https://${{ vars.NIGHTSHIFT_GATEWAY_HOST }}/v1

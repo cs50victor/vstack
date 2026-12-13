@@ -41,3 +41,5 @@ Open **Actions → Nightshift** to inspect each reviewer, the fixer and their ar
 ## Maintain the reusable workflows
 
 Edit the Markdown sources in this repository. Regenerate both lock files with `gh extension install github/gh-aw --pin v1.4.8` and `gh aw compile`. Commit the generated files as written, including their action pins. Run `bun install --frozen-lockfile` and `bun test` to exercise the caller and compiled conditions. The example follows `main`. To test a branch, change both workflow references to the same branch name.
+
+Use the Codex version that gh-aw selects when compiling. After upgrades, check the detection job for a security verdict. GitHub can mark the run green even when detection returns no verdict and the findings check skips.
