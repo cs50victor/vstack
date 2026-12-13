@@ -1,12 +1,12 @@
 # Nightshift Actions
 
-Run Codex on GitHub-hosted runners to review PRs, implement issues, and propose fixes when CI fails. No Codex GitHub App required.
+Define a Codex agent in Markdown. Choose when it runs in GitHub Actions YAML. The [example](examples/agent.yml) runs two independent reviewers on PR open, reopen, and every new push.
 
-## Setup
+## Install
 
-1. In **Settings → Secrets and variables → Actions**, add the four settings below. Your HTTPS gateway must be reachable from GitHub.
-2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch. Replace `CI` with your workflow name or remove `workflow_run` for manual use.
-3. Comment `/vic review` on your PR. Follow the run under **Actions → Nightshift**.
+1. Copy [examples/agents](examples/agents) to `.github/agents/` in your repository. Put [examples/agent.yml](examples/agent.yml) in `.github/workflows/`.
+2. In **Settings → Secrets and variables → Actions**, add the four settings below. GitHub-hosted runners must be able to reach your gateway.
+3. Merge the files into your default branch, then open a PR from a branch in the same repository. Each agent posts its own comment.
 
 | Setting | Type | Value |
 | --- | --- | --- |
@@ -15,17 +15,19 @@ Run Codex on GitHub-hosted runners to review PRs, implement issues, and propose 
 | `PROXY_API_KEY` | Secret | Responses gateway key |
 | `OTEL_CLIENT_TOKEN` | Secret | Telemetry gateway bearer token |
 
-## Commands
+## Add a reviewer
 
-Only the personal repository owner can run commands on their own issues and same-repository PRs. Start a new top-level comment with `/vic` or `@vicatnight`.
+Write `.github/agents/performance.md` in plain Markdown.
 
-| Command | Result |
-| --- | --- |
-| `/vic review` | Flag problems in the PR diff |
-| `/vic explain` | Summarize changes and risks |
-| `/vic fix <request>` | Propose a PR patch |
-| `/vic implement` | Propose a patch for an open issue |
+> Find expensive queries inside loops. Cite a file and line and explain how the query count grows with input size.
 
-**By default, Nightshift never pushes code.** It comments as `github-actions[bot]` and saves patches for one day. Eligible CI failures get one repair attempt. Public runs can expose prompts, logs, and patches.
+Add the filename without its extension to the workflow matrix.
 
-[Enable writes, troubleshoot CI, and find traces](docs/operations.md)
+```yaml
+matrix:
+  agent: [bug-catcher, code-quality, performance]
+```
+
+Reviews are read-only and limited to the personal repository owner's own PRs. Prompts come from the default branch. Public runs can expose prompts, logs, and replies.
+
+[Manual triggers, CI repair, publishing, and traces](docs/operations.md)

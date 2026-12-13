@@ -17,7 +17,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - run: python3 -m unittest discover -s tests -v
+      - name: Exercise the workflow with synthetic events and real Git patches
+        run: bash tests/workflow.sh
 
       - name: Check workflow syntax
         env:
@@ -26,30 +27,29 @@ jobs:
           gh release download v1.7.12 --repo rhysd/actionlint --pattern actionlint_1.7.12_linux_amd64.tar.gz --dir "$RUNNER_TEMP"
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" | sha256sum -c -
           tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" actionlint
-          # GitHub exposes these two job fields before actionlint recognizes them.
-          "$RUNNER_TEMP/actionlint" -ignore 'property "workflow_(sha|repository)" is not defined' .github/workflows/*.yml examples/*.yml
+          "$RUNNER_TEMP/actionlint" .github/workflows/*.yml examples/*.yml
 
   smoke:
-    if: github.event_name == 'push' && github.actor == github.repository_owner
+    if: github.actor == github.repository_owner
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: [bug-catcher, code-quality]
     runs-on: ubuntu-24.04
     timeout-minutes: 6
+    env:
+      AGENT: ${{ matrix.agent }}
     steps:
       - uses: actions/checkout@v6.1.0
         with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
           persist-credentials: false
 
-      - name: Start local Responses and telemetry fixtures
-        env:
-          WORKFLOW_SHA: ${{ job.workflow_sha }}
-          WORKFLOW_REPO: ${{ job.workflow_repository }}
+      - name: Prepare the real prompt and point telemetry at the test server
         run: |
-          test "$WORKFLOW_SHA" = "$(git rev-parse HEAD)"
-          test "$WORKFLOW_REPO" = "$GITHUB_REPOSITORY"
-          python3 -m tests.gateway > "$RUNNER_TEMP/gateway.log" 2>&1 &
+          bash tests/workflow.sh "$AGENT" "$RUNNER_TEMP"
+          node tests/gateway.mjs > "$RUNNER_TEMP/gateway.log" 2>&1 &
           for _ in {1..30}; do
-            if test -s "$RUNNER_TEMP/request.txt"; then exit 0; fi
+            if test -s "$RUNNER_TEMP/ready"; then exit 0; fi
             sleep 1
           done
           cat "$RUNNER_TEMP/gateway.log"
@@ -66,13 +66,14 @@ jobs:
           model: gpt-5.4
           codex-home: ${{ runner.temp }}/codex-home
           working-directory: ${{ github.workspace }}
-          prompt-file: ${{ runner.temp }}/request.txt
+          prompt-file: ${{ runner.temp }}/prompt.md
           output-file: ${{ runner.temp }}/result/reply.md
           permission-profile: ":read-only"
           safety-strategy: drop-sudo
 
       - name: Check the reply and both authenticated telemetry signals
         run: |
-          grep -qx 'TEST_OK' "$RUNNER_TEMP/result/reply.md"
+          grep -qx "$AGENT" "$RUNNER_TEMP/result/reply.md"
           test -s "$RUNNER_TEMP/logs"
           test -s "$RUNNER_TEMP/traces"
+          grep -qx "$AGENT" "$RUNNER_TEMP/agent-tag"

@@ -1,43 +1,84 @@
-# Nightshift operations
+# Agent configuration
 
-## Gateway settings
+The [caller](../examples/agent.yml) owns the triggers and agent list. The [shared workflow](../.github/workflows/agent.yml) runs one agent per call. Each name selects `.github/agents/<name>.md` from the caller's default branch. Use 1–63 lowercase letters, digits, underscores or hyphens, starting with a letter or digit. Empty or missing files fail the run.
 
-The [caller](../examples/agent.yml) uses the gateway credentials in the target repository. Your local Codex sign-in stays on your computer. Set the optional `NIGHTSHIFT_MODEL` variable to select a model your gateway serves.
+Keep the caller's permissions and secret mappings when adapting these examples. The workflow accepts owner-triggered events on personal repositories. It skips forks, closed targets, reruns, and PRs from the default branch. Only trusted users should have write access to your repository and workflows.
 
-Use a URL-safe `OTEL_CLIENT_TOKEN`. Keep the LangWatch ingestion key on the gateway. Codex appends `/v1/logs` and `/v1/traces` to `NIGHTSHIFT_TELEMETRY_URL`.
+## Manual comments
+
+To run a reviewer on request, replace the caller's `on` block with the following YAML.
+
+```yaml
+on:
+  issue_comment:
+    types: [created]
+```
+
+Replace the review job's `if`, matrix and concurrency settings with this condition and select a single agent in `with`.
+
+```yaml
+if: >-
+  github.actor == github.repository_owner &&
+  github.event.issue.pull_request &&
+  startsWith(github.event.comment.body, '/vic review')
+uses: cs50victor/nightshift-actions/.github/workflows/agent.yml@v1
+with:
+  agent: bug-catcher
+```
+
+Choose the command in YAML. For example, use `@vicatnight review` as the prefix instead. The comment text is included in the task. To implement an issue, use `!github.event.issue.pull_request` inside the condition, choose an implementation prompt and enable writes.
+
+## Failed CI
+
+For a separate repair workflow, replace the caller's trigger with the exact name of your PR checks.
+
+```yaml
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+```
+
+Replace the job's `if`, matrix and concurrency settings with the following. Create `.github/agents/ci-fixer.md` with instructions to diagnose the failing checks, make a minimal fix and preserve test coverage.
+
+```yaml
+if: >-
+  github.actor == github.repository_owner &&
+  github.event.workflow_run.conclusion == 'failure' &&
+  github.event.workflow_run.event == 'pull_request' &&
+  github.event.workflow_run.head_repository.full_name == github.repository
+uses: cs50victor/nightshift-actions/.github/workflows/agent.yml@v1
+with:
+  agent: ci-fixer
+  publish-changes: true
+```
+
+Nightshift accepts a first-attempt failure with one associated open PR at the same head SHA. The owner must have authored that commit. Nightshift skips its own repair commits. It includes up to 100,000 bytes of PR diff and the last 30,000 bytes of failed job logs. Larger diffs stop the run.
 
 ## Enable writes
 
-1. Give `NIGHTSHIFT_TOKEN` write access to **Contents**, **Issues**, and **Pull requests** in the target repository.
-2. Set `publish-changes: true` in `.github/workflows/agent.yml`.
+By default, agents run read-only and comment as `github-actions[bot]`. To enable edits, set `publish-changes: true` and add this entry to the caller job's `secrets` block.
 
-Fixes commit to the current PR branch. Issue implementations open a draft PR on a new branch. Humans merge.
+```yaml
+NIGHTSHIFT_TOKEN: ${{ secrets.NIGHTSHIFT_TOKEN }}
+```
 
-The token determines who comments. To post as a specific user, authorize that account with a narrowly scoped token. A GitHub App posts as its bot. Generate a fresh installation token for each run because it expires. Either credential can trigger CI on pushes.
+Use a repository-scoped token with write access to Contents, Issues and Pull requests. For a GitHub App, generate a fresh installation token in a trusted caller. A separate credential lets pushes trigger normal CI. The credential determines the commenter identity.
 
-## Skipped runs and rejected patches
+A separate job validates the patch on a clean checkout without running proposed code. It checks the live branch and commits against the expected SHA. A PR gets a commit on its branch. An issue gets a new branch and draft PR. Humans merge.
 
-Automatic repair requires a failed first attempt of a `pull_request` workflow linked to one open PR. The repository owner must trigger the run and author the current head commit. Nightshift skips forks, default-branch heads, stale revisions, reruns, and its own repair commits. A new owner commit can trigger another attempt.
+- Limit writes to one agent per revision. Competing edits against an outdated head fail.
+- Patches may touch up to 30 regular UTF-8 text files, with 256,000 patch bytes and 512,000 resulting bytes across additions and updates. Hidden paths, executables, symlinks and `AGENTS.md` are blocked.
+- Keep branch protections and owner checks. Never execute code from a fork or import another run's artifacts in a privileged job.
 
-PR diffs can contain up to 100,000 characters. Repairs include the last 30,000 characters of failed job logs.
+## Traces
 
-A separate publisher checks the live head and validates the patch against a clean checkout. It commits with GitHub’s `expectedHeadOid` and runs no proposed code. Download `changes.patch` from the run artifact within one day to inspect a rejected patch.
+Use `NIGHTSHIFT_MODEL` to choose a gateway model. Set a URL-safe `OTEL_CLIENT_TOKEN` and keep the LangWatch ingestion key on the gateway. Codex sends logs and traces to `/v1/logs` and `/v1/traces` under the configured telemetry URL.
 
-- Maximum 30 regular text files, 256,000 patch bytes, and 512,000 bytes across added or updated files.
-- Hidden paths, executables, symlinks, and `AGENTS.md` are blocked.
+Filter by `nightshift.agent`, `github.repository`, `github.run_id`, `github.issue_number`, or `git.commit`. In LangWatch, check **Terminal** for commands missing from **Conversation**. Tool results are capped at 65,536 bytes. Each agent's reply and optional patch remain in Actions artifacts for one day.
 
-## Traces and privacy
+Prompts, diffs, tool results, failure logs and replies can reach configured services and appear in public runs. Keep sensitive data out of them.
 
-Search for `github.repository`, `github.run_id`, `github.issue_number`, or `git.commit` in the `github` environment. In LangWatch, check **Terminal** for commands missing from **Conversation**. Tool results are capped at 65,536 bytes. If export fails, check the Actions artifact for the reply.
+## Tests
 
-Prompts, diffs, failed logs, tool results, and replies can reach the configured services. Anyone with Actions read access may see logs and artifacts. Keep secrets out of prompts and CI output.
-
-## Workflow safety
-
-Keep the owner and repository checks on `issue_comment` and `workflow_run`. Outsiders can trigger these events, and the workflow can access secrets. Never run fork code or download artifacts from the triggering CI run in a job with credentials.
-
-The agent has a read-only GitHub token. The publisher reads artifacts only from its own Nightshift run. Proposed edits can affect code run by later CI jobs, so keep branch protections and review enabled.
-
-## Development
-
-Run `python3 -m unittest discover -s tests -v` with Python 3.11+ and Git. CI checks workflow syntax and tests the Codex Action against a local Responses and telemetry fixture with dummy credentials on owner pushes to main.
+Run `bash tests/workflow.sh` with Ruby, Git, jq and Bash. CI also checks workflow syntax and runs both example agents against local Responses and telemetry fixtures using dummy credentials.

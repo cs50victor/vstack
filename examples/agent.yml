@@ -1,43 +1,30 @@
 name: Nightshift
 
 on:
-  issue_comment:
-    types: [created]
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  pull_request:
+    types: [opened, synchronize, reopened]
 
-permissions: {}
+permissions:
+  actions: read
+  issues: write
+  contents: read
+  pull-requests: write
 
 jobs:
-  nightshift:
+  review:
     if: >-
       github.actor == github.repository_owner &&
-      ((github.event_name == 'issue_comment' &&
-        (startsWith(github.event.comment.body, '@vicatnight ') ||
-         startsWith(github.event.comment.body, '/vic '))) ||
-       (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.conclusion == 'failure' &&
-        github.event.workflow_run.head_repository.full_name == github.repository))
+      github.event.pull_request.head.repo.id == github.event.repository.id
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: [bug-catcher, code-quality]
     concurrency:
-      group: >-
-        nightshift-${{ github.event.issue.number ||
-                       github.event.workflow_run.pull_requests[0].number ||
-                       github.event.workflow_run.head_sha }}
-      cancel-in-progress: false
-    permissions:
-      actions: read
-      contents: read
-      issues: write
-      pull-requests: write
-    uses: cs50victor/nightshift-actions/.github/workflows/nightshift.yml@v1.0.1
+      group: review-${{ github.event.number }}-${{ matrix.agent }}
+      cancel-in-progress: true
+    uses: cs50victor/nightshift-actions/.github/workflows/agent.yml@v1
     with:
-      responses-url: ${{ vars.NIGHTSHIFT_RESPONSES_URL }}
-      telemetry-url: ${{ vars.NIGHTSHIFT_TELEMETRY_URL }}
-      model: ${{ vars.NIGHTSHIFT_MODEL }}
-      publish-changes: false
+      agent: ${{ matrix.agent }}
     secrets:
       PROXY_API_KEY: ${{ secrets.PROXY_API_KEY }}
       OTEL_CLIENT_TOKEN: ${{ secrets.OTEL_CLIENT_TOKEN }}
-      NIGHTSHIFT_TOKEN: ${{ secrets.NIGHTSHIFT_TOKEN }}
