@@ -1,0 +1,132 @@
+name: Nightshift
+on:
+  workflow_call:
+    inputs:
+      responses-url:
+        type: string
+        required: true
+      telemetry-url:
+        type: string
+        required: true
+      model:
+        type: string
+        default: ""
+      publish-changes:
+        type: boolean
+        default: false
+    secrets:
+      PROXY_API_KEY:
+        required: true
+      OTEL_CLIENT_TOKEN:
+        required: true
+      NIGHTSHIFT_TOKEN:
+        required: false
+
+permissions: {}
+
+jobs:
+  agent:
+    if: >-
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      (github.event_name == 'issue_comment' || github.event_name == 'workflow_run')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.plan.outputs.sha }}
+      mode: ${{ steps.plan.outputs.mode }}
+    steps:
+      - name: Load the pinned Nightshift code
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: nightshift
+          persist-credentials: false
+      - name: Resolve the triggering revision
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEMETRY_URL: ${{ inputs.telemetry-url }}
+          RESPONSES_URL: ${{ inputs.responses-url }}
+        run: python3 nightshift/nightshift.py plan
+      - name: Check out the source without a push credential
+        if: steps.plan.outputs.sha
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.plan.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - name: Run Codex
+        if: steps.plan.outputs.sha
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
+        env:
+          OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer%20${{ secrets.OTEL_CLIENT_TOKEN }}
+        with:
+          codex-version: 0.177.3
+          openai-api-key: ${{ secrets.PROXY_API_KEY }}
+          responses-api-endpoint: ${{ inputs.responses-url }}
+          model: ${{ inputs.model }}
+          codex-home: ${{ runner.temp }}/codex-home
+          working-directory: ${{ github.workspace }}/source
+          prompt-file: ${{ runner.temp }}/request.txt
+          output-file: ${{ runner.temp }}/result/reply.md
+          permission-profile: ${{ (steps.plan.outputs.mode == 'review' || steps.plan.outputs.mode == 'explain') && ':read-only' || ':workspace' }}
+          safety-strategy: drop-sudo
+      - name: Collect proposed edits
+        if: steps.plan.outputs.mode == 'fix' || steps.plan.outputs.mode == 'implement'
+        working-directory: source
+        env:
+          ORIGINAL: ${{ steps.plan.outputs.sha }}
+        run: |
+          git add -A
+          git diff --cached --binary --no-ext-diff --no-textconv "$ORIGINAL" -- > "$RUNNER_TEMP/result/changes.patch"
+      - name: Save reply and optional patch
+        if: steps.plan.outputs.sha
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: nightshift-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/result/
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: agent
+    if: needs.agent.outputs.sha
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Load the same trusted publisher
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: nightshift
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: nightshift-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/result
+      - name: Load clean source for patch validation
+        if: inputs.publish-changes && (needs.agent.outputs.mode == 'fix' || needs.agent.outputs.mode == 'implement')
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.agent.outputs.sha }}
+          path: source
+          persist-credentials: false
+      - name: Recheck the target and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NIGHTSHIFT_TOKEN: ${{ secrets.NIGHTSHIFT_TOKEN }}
+          PUBLISH_CHANGES: ${{ inputs.publish-changes }}
+          ORIGINAL: ${{ needs.agent.outputs.sha }}
+        run: python3 nightshift/nightshift.py publish

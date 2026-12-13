@@ -1,0 +1,72 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - name: Check workflow syntax
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.7.12 --repo rhysd/actionlint --pattern actionlint_1.7.12_linux_amd64.tar.gz --dir "$RUNNER_TEMP"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" | sha256sum -c -
+          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" actionlint
+          # GitHub exposes these two job fields before actionlint recognizes them.
+          "$RUNNER_TEMP/actionlint" -ignore 'property "workflow_(sha|repository)" is not defined' .github/workflows/*.yml examples/*.yml
+
+  smoke:
+    if: github.event_name == 'push' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          persist-credentials: false
+      - name: Start local Responses and telemetry fixtures
+        env:
+          WORKFLOW_SHA: ${{ job.workflow_sha }}
+          WORKFLOW_REPO: ${{ job.workflow_repository }}
+        run: |
+          test "$WORKFLOW_SHA" = "$(git rev-parse HEAD)"
+          test "$WORKFLOW_REPO" = "$GITHUB_REPOSITORY"
+          python3 -m tests.gateway > "$RUNNER_TEMP/gateway.log" 2>&1 &
+          for _ in {1..30}; do
+            if test -s "$RUNNER_TEMP/request.txt"; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/gateway.log"
+          exit 1
+      - name: Verify the Codex Action without a paid API call
+        uses: openai/codex-action@7c536bb5d85a1862fb9196883f1e73ac7f857114 # v1.15
+        env:
+          OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer%20fixture
+        with:
+          codex-version: 0.177.3
+          openai-api-key: fixture-key
+          responses-api-endpoint: http://127.0.0.1:18492/v1/responses
+          model: gpt-5.4
+          codex-home: ${{ runner.temp }}/codex-home
+          working-directory: ${{ github.workspace }}
+          prompt-file: ${{ runner.temp }}/request.txt
+          output-file: ${{ runner.temp }}/result/reply.md
+          permission-profile: ":read-only"
+          safety-strategy: drop-sudo
+      - name: Check the reply and both authenticated telemetry signals
+        run: |
+          grep -qx 'TEST_OK' "$RUNNER_TEMP/result/reply.md"
+          test -s "$RUNNER_TEMP/logs"
+          test -s "$RUNNER_TEMP/traces"
