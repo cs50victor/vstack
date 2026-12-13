@@ -1,33 +1,14 @@
 # Nightshift Actions
 
-Define a Codex agent in Markdown. Choose when it runs in GitHub Actions YAML. The [example](examples/agent.yml) runs two independent reviewers on PR open, reopen, and every new push.
+Run Codex reviews and one automatic repair on GitHub-hosted runners with [GitHub Agentic Workflows](https://github.github.com/gh-aw/).
+
+- **Review** runs each Markdown reviewer independently. A clean review passes silently. Findings produce one PR comment and fail that reviewer’s check.
+- **Fix** waits for tests and all reviewers. If either fails, one fixer can push a single repair to the PR branch. The App’s push runs the checks again without triggering another fix.
 
 ## Install
 
-1. Copy [examples/agents](examples/agents) to `.github/agents/` in your repository. Put [examples/agent.yml](examples/agent.yml) in `.github/workflows/`.
-2. In **Settings → Secrets and variables → Actions**, add the four settings below. GitHub-hosted runners must be able to reach your gateway.
-3. Merge the files into your default branch, then open a PR from a branch in the same repository. Clean reviews pass silently. An agent that posts a comment fails its check.
+1. [Configure the GitHub App, gateway and telemetry](docs/operations.md) for your personal repository.
+2. Copy [examples/agents](examples/agents) to `.github/agents/` and [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml`. Replace `make test` with your test command.
+3. Merge those files into the base branch, then open a PR from another branch in the same repository.
 
-| Setting | Type | Value |
-| --- | --- | --- |
-| `NIGHTSHIFT_RESPONSES_URL` | Variable | `https://gateway.example/v1/responses` |
-| `NIGHTSHIFT_TELEMETRY_URL` | Variable | `https://gateway.example/otel` |
-| `PROXY_API_KEY` | Secret | Responses gateway key |
-| `OTEL_CLIENT_TOKEN` | Secret | Telemetry gateway bearer token |
-
-## Add a reviewer
-
-Write `.github/agents/performance.md` in plain Markdown.
-
-> Find expensive queries inside loops. Cite a file and line and explain how the query count grows with input size.
-
-Add the filename without its extension to the workflow matrix.
-
-```yaml
-matrix:
-  agent: [bug-catcher, code-quality, performance]
-```
-
-Reviews are read-only and limited to the personal repository owner's own PRs. Prompts come from the default branch. Public runs can expose prompts, logs, and replies.
-
-[Manual triggers, CI repair, publishing, and traces](docs/operations.md)
+To add a reviewer, write plain Markdown in `.github/agents/performance.md` and add `performance` to the YAML matrix. Keep triggers in the caller workflow.

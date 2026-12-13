@@ -11,59 +11,16 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    defaults:
-      run:
-        working-directory: nightshift
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
-          repository: ${{ job.workflow_repository }}
-          ref: ${{ job.workflow_sha }}
-          path: nightshift
           persist-credentials: false
-
-      - name: Exercise the workflow with synthetic events and real Git patches
-        run: bash tests/workflow.sh
-
-      - name: Lint Bash and workflow YAML
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Test review and repair decisions
+        run: bun test
+      - name: Compile and lint workflows
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash tests/lint.sh
-
-  smoke:
-    if: github.actor == github.repository_owner
-    strategy:
-      fail-fast: false
-      matrix:
-        agent: [bug-catcher, code-quality]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 6
-    env:
-      AGENT: ${{ matrix.agent }}
-    steps:
-      - uses: actions/checkout@v6.1.0
-        with:
-          persist-credentials: false
-
-      - name: Prepare the real prompt and point telemetry at the test server
-        run: bash tests/start-gateway.sh
-
-      - name: Verify the Codex Action without a paid API call
-        uses: openai/codex-action@v1.15
-        env:
-          OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer%20fixture
-        with:
-          codex-version: 0.177.3
-          openai-api-key: fixture-key
-          responses-api-endpoint: http://127.0.0.1:18492/v1/responses
-          model: gpt-5.4
-          codex-home: ${{ runner.temp }}/codex-home
-          working-directory: ${{ github.workspace }}
-          prompt-file: ${{ runner.temp }}/prompt.md
-          output-file: ${{ runner.temp }}/result/reply.md
-          permission-profile: ":read-only"
-          safety-strategy: drop-sudo
-
-      - name: Check the reply and both authenticated telemetry signals
-        run: bash tests/check-gateway.sh
+        run: bash tests/check.sh

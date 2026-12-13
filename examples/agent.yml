@@ -2,29 +2,64 @@ name: Nightshift
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize]
 
 permissions:
-  actions: read
-  issues: write
   contents: read
-  pull-requests: write
+
+concurrency:
+  group: nightshift-${{ github.event.pull_request.number }}
+  cancel-in-progress: ${{ github.actor == github.repository_owner }}
 
 jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: make test
+
   review:
     if: >-
-      github.actor == github.repository_owner &&
-      github.event.pull_request.head.repo.id == github.event.repository.id
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.pull_request.user.login == github.repository_owner &&
+      (github.actor == github.repository_owner || github.actor == vars.NIGHTSHIFT_APP_BOT)
     strategy:
       fail-fast: false
       matrix:
         agent: [bug-catcher, code-quality]
-    concurrency:
-      group: review-${{ github.event.number }}-${{ matrix.agent }}
-      cancel-in-progress: true
-    uses: cs50victor/nightshift-actions/.github/workflows/agent.yml@v1
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      issues: write
+      pull-requests: write
+    uses: cs50victor/nightshift-actions/.github/workflows/review.lock.yml@main
     with:
       agent: ${{ matrix.agent }}
     secrets:
-      PROXY_API_KEY: ${{ secrets.PROXY_API_KEY }}
-      OTEL_CLIENT_TOKEN: ${{ secrets.OTEL_CLIENT_TOKEN }}
+      CODEX_API_KEY: ${{ secrets.PROXY_API_KEY }}
+      OTEL_AUTHORIZATION: ${{ secrets.OTEL_AUTHORIZATION }}
+
+  fix:
+    needs: [test, review]
+    if: >-
+      !cancelled() &&
+      (needs.test.result == 'failure' || needs.review.result == 'failure') &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == 1 &&
+      github.event.pull_request.head.repo.id == github.event.repository.id &&
+      github.event.pull_request.user.login == github.repository_owner
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      issues: write
+      pull-requests: read
+    uses: cs50victor/nightshift-actions/.github/workflows/fix.lock.yml@main
+    secrets:
+      CODEX_API_KEY: ${{ secrets.PROXY_API_KEY }}
+      OTEL_AUTHORIZATION: ${{ secrets.OTEL_AUTHORIZATION }}
+      NIGHTSHIFT_APP_PRIVATE_KEY: ${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}
