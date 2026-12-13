@@ -50,6 +50,10 @@ reject() {
     exit 1
   fi
 }
+expect_comment_failure() {
+  reject publish >"$RUNNER_TEMP/publish.log"
+  grep -Fq "::error::$AGENT posted a response on #$NUMBER." "$RUNNER_TEMP/publish.log"
+}
 skip() {
   : >"$GITHUB_OUTPUT"
   step resolve-target
@@ -76,6 +80,22 @@ fi
 
 AGENT=code-quality step prepare-prompt
 grep -q 'maintainability' prompt.md
+grep -q 'NO_FINDINGS' prompt.md
+echo '   ' >result/reply.md
+CHANGED="" reject publish
+test ! -e posted
+echo NO_FINDINGS >result/reply.md
+CHANGED="" step publish
+test ! -e posted
+printf 'NO_FINDINGS\nUnexpected additional text\n' >result/reply.md
+CHANGED="" expect_comment_failure
+grep -q 'Unexpected additional text' posted
+rm posted
+echo 'src/main.go:7 returns the wrong count' >result/reply.md
+CHANGED="" expect_comment_failure
+grep -q 'src/main.go:7 returns the wrong count' posted
+test ! -e mutation.json
+rm posted
 AGENT=missing reject prepare-prompt
 AGENT=../escape reject resolve-target
 ORIGINAL=old ORIGINAL_BRANCH=feature reject check-revision
@@ -123,13 +143,15 @@ step validate-patch
 grep -qx 'changed=true' "$GITHUB_OUTPUT"
 echo 'Fixed @someone' >"$RUNNER_TEMP/result/reply.md"
 CHANGED=true HAS_WRITER=false reject publish
-CHANGED=true HAS_WRITER=true step publish
+test ! -e "$RUNNER_TEMP/posted"
+CHANGED=true HAS_WRITER=true expect_comment_failure
 cd "$scratch"
 jq -e --arg sha "$SHA" '.variables.input | .expectedHeadOid == $sha and
   .fileChanges.additions == [{path:"new.txt",contents:"bmV3Cg=="}] and
   .fileChanges.deletions == [{path:"old.txt"}]' mutation.json >/dev/null
 grep -q 'commit' posted
 if grep -q '@someone' posted; then exit 1; fi
+rm posted
 
 export GITHUB_EVENT_NAME=issue_comment KIND=issue BRANCH=main GITHUB_EVENT_PATH="$scratch/issue-event.json"
 jq '. + {action:"created",issue:{number:7},comment:{user:{id:1},body:"/vic implement"}}' event.json >issue-event.json
@@ -137,7 +159,8 @@ step resolve-target
 grep -qx 'kind=issue' output
 step prepare-prompt
 grep -q 'Issue title' prompt.md
-CHANGED=true HAS_WRITER=true step publish
+CHANGED=true HAS_WRITER=true expect_comment_failure
+grep -q 'Fixed' posted
 grep -q 'refs/heads/nightshift/bug-catcher-7-101' branch
 grep -q 'draft=true' draft
 echo 'Workflow integration tests passed'

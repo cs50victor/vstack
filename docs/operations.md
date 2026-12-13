@@ -4,6 +4,12 @@ The [caller](../examples/agent.yml) owns the triggers and agent list. The [share
 
 Keep the caller's permissions and secret mappings when adapting these examples. The workflow accepts owner-triggered events on personal repositories. It skips forks, closed targets, reruns, and PRs from the default branch. Only trusted users should have write access to your repository and workflows.
 
+## Check results
+
+The workflow tells every read-only agent to return exactly `NO_FINDINGS` for a clean review. That passes without a comment. Any other nonempty reply is posted and fails the check. Missing or blank replies fail without posting. The example uses `fail-fast: false` so every reviewer can finish.
+
+Agents with writes enabled publish any validated changes first. Their comment also fails the check, even when a commit or draft PR succeeded. Check the new commit's CI results to verify a fix.
+
 ## Manual comments
 
 To run a reviewer on request, replace the caller's `on` block with the following YAML.

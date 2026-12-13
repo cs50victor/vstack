@@ -4,6 +4,9 @@ set -euo pipefail
 repo="repos/$GITHUB_REPOSITORY"
 reply="$RUNNER_TEMP/result/reply.md"
 grep -q '[^[:space:]]' "$reply"
+if [[ "$WRITE" == false && "$(<"$reply")" == NO_FINDINGS ]]; then
+  exit 0
+fi
 comment="$RUNNER_TEMP/comment.md"
 printf '### %s · %.12s\n\n' "$AGENT" "$SHA" >"$comment"
 jq -Rrs '.[0:12000] | gsub("@"; "@\u200b")' "$reply" >>"$comment"
@@ -38,3 +41,5 @@ elif [[ "$WRITE" == true ]]; then
   echo "No changes to publish." >>"$comment"
 fi
 gh api "$repo/issues/$NUMBER/comments" -F body="@$comment" --silent
+echo "::error::$AGENT posted a response on #$NUMBER. See the comment for details."
+exit 1

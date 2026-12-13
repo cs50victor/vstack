@@ -17,7 +17,11 @@ RULES
 if [[ "$WRITE" == true ]]; then
   echo "Make the requested edits and run relevant local tests." >>"$prompt"
 else
-  echo "Review only. Do not edit files." >>"$prompt"
+  cat >>"$prompt" <<'RULES'
+Review only. Do not edit files. If there are no actionable findings, reply
+with exactly NO_FINDINGS and nothing else. Any other reply will be posted
+as a comment and fail the check.
+RULES
 fi
 if [[ "$KIND" == pr ]]; then
   gh pr diff "$NUMBER" --repo "$GITHUB_REPOSITORY" >"$RUNNER_TEMP/diff"

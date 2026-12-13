@@ -6,7 +6,7 @@ Define a Codex agent in Markdown. Choose when it runs in GitHub Actions YAML. Th
 
 1. Copy [examples/agents](examples/agents) to `.github/agents/` in your repository. Put [examples/agent.yml](examples/agent.yml) in `.github/workflows/`.
 2. In **Settings → Secrets and variables → Actions**, add the four settings below. GitHub-hosted runners must be able to reach your gateway.
-3. Merge the files into your default branch, then open a PR from a branch in the same repository. Each agent posts its own comment.
+3. Merge the files into your default branch, then open a PR from a branch in the same repository. Clean reviews pass silently. An agent that posts a comment fails its check.
 
 | Setting | Type | Value |
 | --- | --- | --- |
