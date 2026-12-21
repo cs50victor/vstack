@@ -37,6 +37,10 @@ Record any case you could not run.
 
 ## Open the PR
 
+Start a branch from `main` and open a draft PR while the change is in progress.
+Push follow-up commits to the same branch so reviewers can track the discussion
+and checks in one place. Mark the PR ready when the change is complete.
+
 Use a `type: summary` title. Keep the body brief.
 
 - Describe the **change** from the caller’s point of view.
