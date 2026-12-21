@@ -12,3 +12,7 @@ Run Codex reviews and one automatic repair on GitHub-hosted runners with [GitHub
 3. Merge those files into the base branch, then open a PR from another branch in the same repository.
 
 To add a reviewer, write plain Markdown in `.github/agents/performance.md` and add `performance` to the YAML matrix. Keep triggers in the caller workflow.
+
+## Contributing
+
+[Contribution guide](contribution.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)
