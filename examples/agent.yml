@@ -1,4 +1,4 @@
-name: Nightshift
+name: vstack
 
 on:
   pull_request:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightshift-${{ github.event.pull_request.number }}
+  group: vstack-${{ github.event.pull_request.number }}
   cancel-in-progress: ${{ github.actor == github.repository_owner }}
 
 jobs:
@@ -24,7 +24,7 @@ jobs:
     if: >-
       github.event.pull_request.head.repo.id == github.event.repository.id &&
       github.event.pull_request.user.login == github.repository_owner &&
-      (github.actor == github.repository_owner || github.actor == vars.NIGHTSHIFT_APP_BOT)
+      (github.actor == github.repository_owner || github.actor == vars.VSTACK_APP_BOT)
     strategy:
       fail-fast: false
       matrix:
@@ -35,13 +35,13 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
-    uses: cs50victor/nightshift-actions/.github/workflows/review.lock.yml@main
+    uses: cs50victor/vstack/.github/workflows/review.lock.yml@feat/markdown-agents
     with:
       agent: ${{ matrix.agent }}
     secrets:
       CODEX_API_KEY: ${{ secrets.PROXY_API_KEY }}
       OTEL_AUTHORIZATION: ${{ secrets.OTEL_AUTHORIZATION }}
-      NIGHTSHIFT_APP_PRIVATE_KEY: ${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}
+      VSTACK_APP_PRIVATE_KEY: ${{ secrets.VSTACK_APP_PRIVATE_KEY }}
 
   fix:
     needs: [test, review]
@@ -59,8 +59,8 @@ jobs:
       id-token: write
       issues: write
       pull-requests: read
-    uses: cs50victor/nightshift-actions/.github/workflows/fix.lock.yml@main
+    uses: cs50victor/vstack/.github/workflows/fix.lock.yml@feat/markdown-agents
     secrets:
       CODEX_API_KEY: ${{ secrets.PROXY_API_KEY }}
       OTEL_AUTHORIZATION: ${{ secrets.OTEL_AUTHORIZATION }}
-      NIGHTSHIFT_APP_PRIVATE_KEY: ${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}
+      VSTACK_APP_PRIVATE_KEY: ${{ secrets.VSTACK_APP_PRIVATE_KEY }}

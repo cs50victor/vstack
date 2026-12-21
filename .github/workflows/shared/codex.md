@@ -3,14 +3,14 @@ engine:
   id: codex
   model-provider: openai
   env:
-    OPENAI_BASE_URL: https://${{ vars.NIGHTSHIFT_GATEWAY_HOST }}/v1
-model: ${{ vars.NIGHTSHIFT_MODEL }}
+    OPENAI_BASE_URL: https://${{ vars.VSTACK_GATEWAY_HOST }}/v1
+model: ${{ vars.VSTACK_MODEL }}
 env:
   OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
   GH_AW_OTEL_METRICS: "false"
 observability:
   otlp:
-    endpoint: https://${{ vars.NIGHTSHIFT_GATEWAY_HOST }}/otel
+    endpoint: https://${{ vars.VSTACK_GATEWAY_HOST }}/otel
     headers:
       Authorization: ${{ secrets.OTEL_AUTHORIZATION }}
 safe-outputs:

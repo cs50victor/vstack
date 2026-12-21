@@ -18,7 +18,7 @@ function evaluate(condition, context, cancelled = false) {
   return new Evaluator(expression, values, new Map([[fn.name, fn]])).evaluate().value;
 }
 
-const bot = "nightshift[bot]";
+const bot = "vstack[bot]";
 
 function run({ actor = "owner", author = "owner", fork = false, attempt = 1,
   tests = "success", reviews = "success", cancelled = false } = {}) {
@@ -34,7 +34,7 @@ function run({ actor = "owner", author = "owner", fork = false, attempt = 1,
         },
       },
     },
-    vars: { NIGHTSHIFT_APP_BOT: bot },
+    vars: { VSTACK_APP_BOT: bot },
     needs: {
       test: { result: tests }, review: { result: reviews },
       pre_activation: { outputs: { activated: "true" } },
@@ -86,7 +86,7 @@ test("only a posted comment trips the findings job", () => {
 });
 
 test("only the fixer checks out with App credentials", () => {
-  expect(JSON.stringify(review.jobs.agent)).not.toContain("NIGHTSHIFT_APP_PRIVATE_KEY");
+  expect(JSON.stringify(review.jobs.agent)).not.toContain("VSTACK_APP_PRIVATE_KEY");
   expect(review.jobs.agent.permissions.contents).toBe("read");
   expect(fix.jobs.agent.permissions.contents).toBe("read");
   const checkout = fix.jobs.safe_outputs.steps.find(step => step.uses?.startsWith("actions/checkout@"));
@@ -96,8 +96,8 @@ test("only the fixer checks out with App credentials", () => {
 test("the review comment uses the App identity without a code-write token", () => {
   const steps = review.jobs.safe_outputs.steps;
   const token = steps.find(step => step.id === "add-comment-app-token");
-  expect(jobs.review.secrets.NIGHTSHIFT_APP_PRIVATE_KEY).toBe("${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}");
-  expect(token.with["private-key"]).toBe(jobs.review.secrets.NIGHTSHIFT_APP_PRIVATE_KEY);
+  expect(jobs.review.secrets.VSTACK_APP_PRIVATE_KEY).toBe("${{ secrets.VSTACK_APP_PRIVATE_KEY }}");
+  expect(token.with["private-key"]).toBe(jobs.review.secrets.VSTACK_APP_PRIVATE_KEY);
   expect(token.with.repositories).toBe("${{ github.event.repository.name }}");
   expect(token.with["permission-contents"]).toBeUndefined();
   const publish = steps.find(step => step.id === "process_safe_outputs");

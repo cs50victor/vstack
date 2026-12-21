@@ -26,8 +26,8 @@ tools:
     toolsets: [actions, pull_requests, issues, repos]
 safe-outputs:
   github-app:
-    client-id: ${{ vars.NIGHTSHIFT_APP_ID }}
-    private-key: ${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}
+    client-id: ${{ vars.VSTACK_APP_ID }}
+    private-key: ${{ secrets.VSTACK_APP_PRIVATE_KEY }}
     owner: ${{ github.repository_owner }}
     repositories: ["${{ github.event.repository.name }}"]
   push-to-pull-request-branch:

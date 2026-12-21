@@ -11,7 +11,7 @@ on:
         type: string
 if: >-
   github.event_name == 'pull_request' &&
-  (github.actor == github.repository_owner || github.actor == vars.NIGHTSHIFT_APP_BOT) &&
+  (github.actor == github.repository_owner || github.actor == vars.VSTACK_APP_BOT) &&
   github.triggering_actor == github.actor &&
   github.event.pull_request.head.ref != github.event.repository.default_branch &&
   github.event.pull_request.head.ref != github.event.pull_request.base.ref &&
@@ -34,8 +34,8 @@ tools:
 safe-outputs:
   add-comment:
     github-app:
-      client-id: ${{ vars.NIGHTSHIFT_APP_ID }}
-      private-key: ${{ secrets.NIGHTSHIFT_APP_PRIVATE_KEY }}
+      client-id: ${{ vars.VSTACK_APP_ID }}
+      private-key: ${{ secrets.VSTACK_APP_PRIVATE_KEY }}
       owner: ${{ github.repository_owner }}
       repositories: ["${{ github.event.repository.name }}"]
     target: triggering
