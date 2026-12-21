@@ -29,3 +29,7 @@ Only the personal repository owner can run commands on their own issues and same
 **By default, vstack never pushes code.** It comments as `github-actions[bot]` and saves patches for one day. Eligible CI failures get one repair attempt. Public runs can expose prompts, logs, and patches.
 
 [Enable writes, troubleshoot CI, and find traces](docs/operations.md)
+
+## Contributing
+
+[Contribution guide](contribution.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)
