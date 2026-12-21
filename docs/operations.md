@@ -1,14 +1,14 @@
-# Nightshift operations
+# vstack operations
 
 ## Gateway settings
 
-The [caller](../examples/agent.yml) uses the gateway credentials in the target repository. Your local Codex sign-in stays on your computer. Set the optional `NIGHTSHIFT_MODEL` variable to select a model your gateway serves.
+The [caller](../examples/agent.yml) uses the gateway credentials in the target repository. Your local Codex sign-in stays on your computer. Set the optional `VSTACK_MODEL` variable to select a model your gateway serves.
 
-Use a URL-safe `OTEL_CLIENT_TOKEN`. Keep the LangWatch ingestion key on the gateway. Codex appends `/v1/logs` and `/v1/traces` to `NIGHTSHIFT_TELEMETRY_URL`.
+Use a URL-safe `OTEL_CLIENT_TOKEN`. Keep the LangWatch ingestion key on the gateway. Codex appends `/v1/logs` and `/v1/traces` to `VSTACK_TELEMETRY_URL`.
 
 ## Enable writes
 
-1. Give `NIGHTSHIFT_TOKEN` write access to **Contents**, **Issues**, and **Pull requests** in the target repository.
+1. Give `VSTACK_TOKEN` write access to **Contents**, **Issues**, and **Pull requests** in the target repository.
 2. Set `publish-changes: true` in `.github/workflows/agent.yml`.
 
 Fixes commit to the current PR branch. Issue implementations open a draft PR on a new branch. Humans merge.
@@ -17,7 +17,7 @@ The token determines who comments. To post as a specific user, authorize that ac
 
 ## Skipped runs and rejected patches
 
-Automatic repair requires a failed first attempt of a `pull_request` workflow linked to one open PR. The repository owner must trigger the run and author the current head commit. Nightshift skips forks, default-branch heads, stale revisions, reruns, and its own repair commits. A new owner commit can trigger another attempt.
+Automatic repair requires a failed first attempt of a `pull_request` workflow linked to one open PR. The repository owner must trigger the run and author the current head commit. vstack skips forks, default-branch heads, stale revisions, reruns, and its own repair commits. A new owner commit can trigger another attempt.
 
 PR diffs can contain up to 100,000 characters. Repairs include the last 30,000 characters of failed job logs.
 
@@ -36,7 +36,7 @@ Prompts, diffs, failed logs, tool results, and replies can reach the configured 
 
 Keep the owner and repository checks on `issue_comment` and `workflow_run`. Outsiders can trigger these events, and the workflow can access secrets. Never run fork code or download artifacts from the triggering CI run in a job with credentials.
 
-The agent has a read-only GitHub token. The publisher reads artifacts only from its own Nightshift run. Proposed edits can affect code run by later CI jobs, so keep branch protections and review enabled.
+The agent has a read-only GitHub token. The publisher reads artifacts only from its own vstack run. Proposed edits can affect code run by later CI jobs, so keep branch protections and review enabled.
 
 ## Development
 

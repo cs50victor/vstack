@@ -8,10 +8,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import nightshift as ns
+import vstack as ns
 
 
-class NightshiftTests(unittest.TestCase):
+class VstackTests(unittest.TestCase):
     def setUp(self):
         self.temp = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(contextlib.chdir(self.temp))
@@ -25,7 +25,7 @@ class NightshiftTests(unittest.TestCase):
                     "PUBLISH_CHANGES": "false",
                     "RESPONSES_URL": "https://gateway.example/v1/responses",
                     "TELEMETRY_URL": "https://gateway.example/otel/",
-                    "NIGHTSHIFT_TOKEN": "",
+                    "VSTACK_TOKEN": "",
                     "ORIGINAL": "a" * 40,
                 },
             )
@@ -108,7 +108,7 @@ class NightshiftTests(unittest.TestCase):
         ]:
             with patch.dict(run, {key: value}):
                 self.assertIsNone(ns.resolve(self.event))
-        self.commit["commit"]["message"] += "\nNightshift-Run: 2"
+        self.commit["commit"]["message"] += "\nvstack-Run: 2"
         self.assertIsNone(ns.resolve(self.event))
 
     def test_implementation_uses_new_branch_and_draft(self):
@@ -116,7 +116,7 @@ class NightshiftTests(unittest.TestCase):
         self.assertIsNone(ns.resolve(self.event))
         self.event["comment"]["body"] = "/vic implement"
         task = ns.resolve(self.event)
-        self.assertEqual(task.branch, "nightshift/issue-3-101")
+        self.assertEqual(task.branch, "vstack/issue-3-101")
         ns.prepare(task, self.temp)
         self.assertIn("Example", Path("request.txt").read_text())
         self.assertIn("mode=implement", Path("output").read_text())
@@ -162,7 +162,7 @@ class NightshiftTests(unittest.TestCase):
         self.assertNotIn("@someone", payload["body"])
         self.assertIn("Proposal only", payload["body"])
         os.environ["PUBLISH_CHANGES"] = "true"
-        with self.assertRaisesRegex(ValueError, "NIGHTSHIFT_TOKEN"):
+        with self.assertRaisesRegex(ValueError, "VSTACK_TOKEN"):
             ns.publish(task, self.temp)
         os.environ["ORIGINAL"] = "b" * 40
         with self.assertRaisesRegex(ValueError, "changed"):

@@ -1,4 +1,4 @@
-# Nightshift Actions
+# vstack
 
 Run Codex on GitHub-hosted runners to review PRs, implement issues, and propose fixes when CI fails. No Codex GitHub App required.
 
@@ -6,12 +6,12 @@ Run Codex on GitHub-hosted runners to review PRs, implement issues, and propose 
 
 1. In **Settings → Secrets and variables → Actions**, add the four settings below. Your HTTPS gateway must be reachable from GitHub.
 2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch. Replace `CI` with your workflow name or remove `workflow_run` for manual use.
-3. Comment `/vic review` on your PR. Follow the run under **Actions → Nightshift**.
+3. Comment `/vic review` on your PR. Follow the run under **Actions → vstack**.
 
 | Setting | Type | Value |
 | --- | --- | --- |
-| `NIGHTSHIFT_RESPONSES_URL` | Variable | `https://gateway.example/v1/responses` |
-| `NIGHTSHIFT_TELEMETRY_URL` | Variable | `https://gateway.example/otel` |
+| `VSTACK_RESPONSES_URL` | Variable | `https://gateway.example/v1/responses` |
+| `VSTACK_TELEMETRY_URL` | Variable | `https://gateway.example/otel` |
 | `PROXY_API_KEY` | Secret | Responses gateway key |
 | `OTEL_CLIENT_TOKEN` | Secret | Telemetry gateway bearer token |
 
@@ -26,6 +26,6 @@ Only the personal repository owner can run commands on their own issues and same
 | `/vic fix <request>` | Propose a PR patch |
 | `/vic implement` | Propose a patch for an open issue |
 
-**By default, Nightshift never pushes code.** It comments as `github-actions[bot]` and saves patches for one day. Eligible CI failures get one repair attempt. Public runs can expose prompts, logs, and patches.
+**By default, vstack never pushes code.** It comments as `github-actions[bot]` and saves patches for one day. Eligible CI failures get one repair attempt. Public runs can expose prompts, logs, and patches.
 
 [Enable writes, troubleshoot CI, and find traces](docs/operations.md)

@@ -3,7 +3,7 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from nightshift import Task, prepare
+from vstack import Task, prepare
 
 TEMP = Path(os.environ["RUNNER_TEMP"])
 

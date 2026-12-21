@@ -1,4 +1,4 @@
-name: Nightshift
+name: vstack
 
 on:
   issue_comment:
@@ -10,7 +10,7 @@ on:
 permissions: {}
 
 jobs:
-  nightshift:
+  vstack:
     if: >-
       github.actor == github.repository_owner &&
       ((github.event_name == 'issue_comment' &&
@@ -22,7 +22,7 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository))
     concurrency:
       group: >-
-        nightshift-${{ github.event.issue.number ||
+        vstack-${{ github.event.issue.number ||
                        github.event.workflow_run.pull_requests[0].number ||
                        github.event.workflow_run.head_sha }}
       cancel-in-progress: false
@@ -31,13 +31,13 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: cs50victor/nightshift-actions/.github/workflows/nightshift.yml@v1.0.1
+    uses: cs50victor/vstack/.github/workflows/vstack.yml@main
     with:
-      responses-url: ${{ vars.NIGHTSHIFT_RESPONSES_URL }}
-      telemetry-url: ${{ vars.NIGHTSHIFT_TELEMETRY_URL }}
-      model: ${{ vars.NIGHTSHIFT_MODEL }}
+      responses-url: ${{ vars.VSTACK_RESPONSES_URL }}
+      telemetry-url: ${{ vars.VSTACK_TELEMETRY_URL }}
+      model: ${{ vars.VSTACK_MODEL }}
       publish-changes: false
     secrets:
       PROXY_API_KEY: ${{ secrets.PROXY_API_KEY }}
       OTEL_CLIENT_TOKEN: ${{ secrets.OTEL_CLIENT_TOKEN }}
-      NIGHTSHIFT_TOKEN: ${{ secrets.NIGHTSHIFT_TOKEN }}
+      VSTACK_TOKEN: ${{ secrets.VSTACK_TOKEN }}
