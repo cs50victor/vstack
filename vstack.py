@@ -39,8 +39,9 @@ def resolve(event):
         or "pull_request" not in event["issue"]
     ):
         return None
+    name = os.environ.get("VSTACK_NAME") or "vstack"
     match = re.fullmatch(
-        r"(?:@vicatnight|/vic) review(?:\s+(.*))?",
+        rf"(?:@vicatnight|/{re.escape(name)}) review(?:\s+(.*))?",
         comment["body"].strip(),
         re.IGNORECASE | re.DOTALL,
     )

@@ -20,6 +20,9 @@ on:
 
 permissions: {}
 
+env:
+  VSTACK_NAME: ${{ vars.VSTACK_NAME }}
+
 jobs:
   agent:
     if: >-

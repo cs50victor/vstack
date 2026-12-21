@@ -13,9 +13,12 @@ Remove the `workflow_run` trigger, the `publish-changes` input and the
 `VSTACK_TOKEN` secret mapping. GitHub rejects callers that pass undeclared
 inputs or secrets. The built-in GitHub token is enough to post the review.
 
+The updated caller reads the repository variable `VSTACK_NAME`. Set it to
+`vic` to keep using `/vic review`. An unset or empty value selects `/vstack review`.
+
 ## Skipped and failed reviews
 
-Use `/vic review` in a new top-level comment on your own open PR. The workflow
+Use your configured review command in a new top-level comment on your own open PR. The workflow
 skips edited comments, reruns, issues, forks, other authors and PRs whose head
 is the default or base branch. If the PR head changes during review, request
 a fresh review on the new revision.

@@ -12,7 +12,7 @@ jobs:
       github.actor == github.repository_owner &&
       github.event.issue.pull_request != null &&
       (startsWith(github.event.comment.body, '@vicatnight review') ||
-       startsWith(github.event.comment.body, '/vic review'))
+       startsWith(github.event.comment.body, format('/{0} review', vars.VSTACK_NAME || 'vstack')))
     concurrency:
       group: vstack-${{ github.event.issue.number }}
       cancel-in-progress: false

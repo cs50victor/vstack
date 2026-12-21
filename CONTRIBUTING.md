@@ -22,9 +22,9 @@ before asking about anything that depends on them. See [Grilling](docs/skills.md
 Keep each PR small enough to review and revert independently. For a bug,
 reproduce it first, make the smallest fix, then run the relevant suite.
 
-On `main`, use Python 3.11 or newer and Git. The review command is
-`/vic review`. For changes to event handling, exercise both an eligible PR
-and a request that should be skipped, such as a fork.
+On `main`, use Python 3.11 or newer and Git. For command changes, test the
+default `/vstack review` and a custom `VSTACK_NAME`. Exercise both an eligible
+PR and a request that should be skipped, such as a fork.
 
 ```sh
 python3 -m unittest discover -s tests -v

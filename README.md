@@ -6,7 +6,7 @@ vstack reviews pull requests with Codex on GitHub-hosted runners using your own 
 
 1. In **Settings → Secrets and variables → Actions**, add the four settings below. Your HTTPS gateway must be reachable from GitHub.
 2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch.
-3. Comment `/vic review` on your PR. Follow the run under **Actions → vstack**.
+3. Comment `/vstack review` on your PR. Follow the run under **Actions → vstack**.
 
 | Setting | Type | Value |
 | --- | --- | --- |
@@ -19,8 +19,9 @@ vstack reviews pull requests with Codex on GitHub-hosted runners using your own 
 
 As the owner of a personal repository, leave a top-level comment on your own open PR from a branch in that repository.
 
-- `/vic review` reviews the diff. You can add a focus, such as `/vic review check the retry logic`.
-- `@vicatnight review` is an alias for the same command.
+The default command is `/vstack review`. Add a focus if needed, such as `/vstack review check the retry logic`.
+
+To customize the command, open **Settings → Secrets and variables → Actions → Variables** in the calling repository. Set `VSTACK_NAME` to the name without the slash. For example, `atlas` changes the command to `/atlas review`. The alias `@vicatnight review` works with any name.
 
 The review runs read-only. A separate job posts the findings as `github-actions[bot]` after checking the PR revision. Issues and failed CI runs do not trigger the agent.
 
@@ -28,4 +29,4 @@ The review runs read-only. A separate job posts the findings as `github-actions[
 
 ## Contributing
 
-[Contribution guide](contribution.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)
+[Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)

@@ -26,6 +26,7 @@ class VstackTests(unittest.TestCase):
                 },
             )
         )
+        os.environ.pop("VSTACK_NAME", None)
         self.owner = {"id": 1, "type": "User"}
         self.event = {
             "action": "created",
@@ -45,19 +46,44 @@ class VstackTests(unittest.TestCase):
         )
 
     def test_review_commands(self):
-        for prefix in ("/vic", "@vicatnight"):
+        for prefix in ("/vstack", "@vicatnight"):
             self.event["comment"]["body"] = f"{prefix} review please\ncheck this"
             task = ns.resolve(self.event)
             self.assertEqual(task.request, "please\ncheck this")
             self.assertEqual(task.sha, self.pr["head"]["sha"])
 
+    def test_configured_name_replaces_only_the_slash_command(self):
+        for name in ("vic", "atlas", "bot", "a.b"):
+            os.environ["VSTACK_NAME"] = name
+            for body in (
+                f"/{name} review check retries",
+                "@vicatnight review check retries",
+            ):
+                self.event["comment"]["body"] = body
+                self.assertEqual(ns.resolve(self.event).request, "check retries")
+            for body in (
+                "/vstack review",
+                "/axb review",
+                f"/{name} fix",
+                f"/{name} reviews",
+            ):
+                self.event["comment"]["body"] = body
+                self.assertIsNone(ns.resolve(self.event))
+
+    def test_empty_name_uses_the_default(self):
+        os.environ["VSTACK_NAME"] = ""
+        self.event["comment"]["body"] = "/vstack review"
+        self.assertEqual(ns.resolve(self.event).request, "")
+        self.event["comment"]["body"] = "/vic review"
+        self.assertIsNone(ns.resolve(self.event))
+
     def test_non_review_commands_and_issues_are_ignored(self):
-        for prefix in ("/vic", "@vicatnight"):
+        for prefix in ("/vstack", "@vicatnight"):
             for command in ("fix this", "implement", "explain", "reviews", ""):
                 self.event["comment"]["body"] = f"{prefix} {command}"
                 self.assertIsNone(ns.resolve(self.event))
         del self.event["issue"]["pull_request"]
-        for body in ("/vic review", "/vic implement"):
+        for body in ("/vstack review", "/vstack implement"):
             self.event["comment"]["body"] = body
             self.assertIsNone(ns.resolve(self.event))
         self.api.assert_not_called()
