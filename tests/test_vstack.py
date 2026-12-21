@@ -1,7 +1,5 @@
-import base64
 import contextlib
 import os
-import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -22,10 +20,8 @@ class VstackTests(unittest.TestCase):
                     "GITHUB_REPOSITORY": "owner/project",
                     "GITHUB_RUN_ID": "101",
                     "GITHUB_OUTPUT": str(self.temp / "output"),
-                    "PUBLISH_CHANGES": "false",
                     "RESPONSES_URL": "https://gateway.example/v1/responses",
                     "TELEMETRY_URL": "https://gateway.example/otel/",
-                    "VSTACK_TOKEN": "",
                     "ORIGINAL": "a" * 40,
                 },
             )
@@ -35,7 +31,7 @@ class VstackTests(unittest.TestCase):
             "action": "created",
             "sender": self.owner,
             "repository": {"id": 2, "owner": self.owner, "default_branch": "main"},
-            "comment": {"body": "@vicatnight fix", "user": self.owner},
+            "comment": {"body": "@vicatnight review", "user": self.owner},
             "issue": {"number": 3, "pull_request": {}},
         }
         self.pr = {
@@ -44,33 +40,27 @@ class VstackTests(unittest.TestCase):
             "base": {"ref": "main"},
             "head": {"sha": "a" * 40, "ref": "dev", "repo": {"id": 2}},
         }
-        self.commit = {"author": self.owner, "commit": {"message": "feat: initial"}}
-        self.data = {
-            "pulls/3": self.pr,
-            "commits/" + "a" * 40: self.commit,
-            "branches/main": {"commit": {"sha": "a" * 40}},
-            "issues/3": {
-                "state": "open",
-                "title": "Example",
-                "body": "Text",
-                "user": self.owner,
-            },
-        }
         self.api = self.enterContext(
-            patch.object(ns, "api", side_effect=self.data.__getitem__)
+            patch.object(ns, "api", side_effect={"pulls/3": self.pr}.__getitem__)
         )
 
-    def test_commands(self):
-        for mode in ("review", "explain", "fix"):
-            for prefix in ("/vic", "@vicatnight"):
-                self.event["comment"]["body"] = f"{prefix} {mode} please\ncheck this"
-                task = ns.resolve(self.event)
-                self.assertEqual(
-                    (task.mode, task.request), (mode, "please\ncheck this")
-                )
-        for body in ("@vicatnight fixes", "quoted /vic fix", "/vic implement", "/vic"):
+    def test_review_commands(self):
+        for prefix in ("/vic", "@vicatnight"):
+            self.event["comment"]["body"] = f"{prefix} review please\ncheck this"
+            task = ns.resolve(self.event)
+            self.assertEqual(task.request, "please\ncheck this")
+            self.assertEqual(task.sha, self.pr["head"]["sha"])
+
+    def test_non_review_commands_and_issues_are_ignored(self):
+        for prefix in ("/vic", "@vicatnight"):
+            for command in ("fix this", "implement", "explain", "reviews", ""):
+                self.event["comment"]["body"] = f"{prefix} {command}"
+                self.assertIsNone(ns.resolve(self.event))
+        del self.event["issue"]["pull_request"]
+        for body in ("/vic review", "/vic implement"):
             self.event["comment"]["body"] = body
             self.assertIsNone(ns.resolve(self.event))
+        self.api.assert_not_called()
 
     def test_reject_outsiders_forks_default_branch_and_closed_pr(self):
         for obj, key, value in [
@@ -84,9 +74,10 @@ class VstackTests(unittest.TestCase):
             with patch.dict(obj, {key: value}):
                 self.assertIsNone(ns.resolve(self.event))
 
-    def test_ci_only_current_failed_owner_revision_once(self):
+    def test_failed_ci_does_not_start_an_agent(self):
         self.event["action"] = "completed"
-        run = self.event["workflow_run"] = {
+        del self.event["comment"]
+        self.event["workflow_run"] = {
             "id": 41,
             "actor": self.owner,
             "event": "pull_request",
@@ -97,42 +88,8 @@ class VstackTests(unittest.TestCase):
             "run_attempt": 1,
             "pull_requests": [{"number": 3}],
         }
-        self.assertEqual(ns.resolve(self.event).ci_run, 41)
-        for key, value in [
-            ("head_sha", "b" * 40),
-            ("conclusion", "success"),
-            ("run_attempt", 2),
-            ("pull_requests", []),
-            ("head_repository", None),
-            ("event", "push"),
-        ]:
-            with patch.dict(run, {key: value}):
-                self.assertIsNone(ns.resolve(self.event))
-        self.commit["commit"]["message"] += "\nvstack-Run: 2"
         self.assertIsNone(ns.resolve(self.event))
-
-    def test_implementation_uses_new_branch_and_draft(self):
-        del self.event["issue"]["pull_request"]
-        self.assertIsNone(ns.resolve(self.event))
-        self.event["comment"]["body"] = "/vic implement"
-        task = ns.resolve(self.event)
-        self.assertEqual(task.branch, "vstack/issue-3-101")
-        ns.prepare(task, self.temp)
-        self.assertIn("Example", Path("request.txt").read_text())
-        self.assertIn("mode=implement", Path("output").read_text())
-        self.api.reset_mock()
-        self.api.side_effect = [
-            {},
-            {"data": {"createCommitOnBranch": {"commit": {"url": "commit"}}}},
-            {"html_url": "pr"},
-        ]
-        self.assertEqual(ns.commit(task, {}, "summary"), "pr")
-        ref, mutation, pr = self.api.call_args_list
-        self.assertEqual(ref.args[1]["ref"], "refs/heads/" + task.branch)
-        self.assertEqual(
-            mutation.args[1]["variables"]["input"]["expectedHeadOid"], task.sha
-        )
-        self.assertTrue(pr.args[1]["draft"])
+        self.api.assert_not_called()
 
     def test_telemetry_config(self):
         task = ns.resolve(self.event)
@@ -148,69 +105,28 @@ class VstackTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ns.config(task)
 
-    def test_proposals_only_comment_and_stale_heads_fail(self):
+    def test_review_input(self):
+        task = ns.resolve(self.event)
+        with self.assertRaises(ValueError):
+            ns.prepare(task, self.temp, "x" * 100001)
+        ns.prepare(task, self.temp, "+new line")
+        self.assertIn("+new line", Path("request.txt").read_text())
+        self.assertEqual(Path("output").read_text().strip(), f"sha={task.sha}")
+
+    def test_only_comment_on_the_reviewed_revision(self):
         task = ns.resolve(self.event)
         self.api.reset_mock()
         self.api.side_effect = [{}]
         Path("result").mkdir()
-        Path("result/reply.md").write_text("Implemented @someone")
-        Path("result/changes.patch").write_text("proposal")
+        Path("result/reply.md").write_text("Finding @someone")
         ns.publish(task, self.temp)
         self.api.assert_called_once()
         path, payload = self.api.call_args.args
         self.assertEqual(path, "issues/3/comments")
         self.assertNotIn("@someone", payload["body"])
-        self.assertIn("Proposal only", payload["body"])
-        os.environ["PUBLISH_CHANGES"] = "true"
-        with self.assertRaisesRegex(ValueError, "VSTACK_TOKEN"):
-            ns.publish(task, self.temp)
+        self.assertIn("Finding", payload["body"])
+        self.assertIn(task.sha[:12], payload["body"])
         os.environ["ORIGINAL"] = "b" * 40
         with self.assertRaisesRegex(ValueError, "changed"):
             ns.publish(task, self.temp)
         self.api.assert_called_once()
-
-    def fixture(self):
-        subprocess.run(["git", "init", "-q", "source"], check=True)
-        Path("source/old").write_text("old\n")
-        ns.git("add", "old")
-        ns.git(
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.org",
-            "-c",
-            "commit.gpgsign=false",
-            "commit",
-            "-qm",
-            "base",
-        )
-        return ns.git("rev-parse", "HEAD").decode().strip()
-
-    def apply(self, sha):
-        ns.git("add", "-A")
-        patch_file = Path("changes.patch")
-        patch_file.write_bytes(ns.git("diff", "--cached", "--binary", sha))
-        ns.git("reset", "-q", sha)
-        return ns.validate_patch(patch_file, sha)
-
-    def test_real_patch_to_graphql(self):
-        sha = self.fixture()
-        Path("source/old").unlink()
-        Path("source/new").write_text("new\n")
-        files = self.apply(sha)
-        self.assertEqual(files["deletions"], [{"path": "old"}])
-        self.assertEqual(base64.b64decode(files["additions"][0]["contents"]), b"new\n")
-
-    def test_block_settings_symlinks_and_binary(self):
-        sha = self.fixture()
-        for name in [".github/workflows/ci.yml", "AGENTS.md", "link", "binary"]:
-            path = Path("source", name)
-            path.parent.mkdir(parents=True, exist_ok=True)
-            if name == "link":
-                path.symlink_to("old")
-            else:
-                path.write_bytes(b"\0" if name == "binary" else b"edit\n")
-            with self.assertRaisesRegex(ValueError, "Blocked"):
-                self.apply(sha)
-            path.unlink()
-            ns.git("reset", "-q", sha)

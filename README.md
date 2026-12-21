@@ -1,11 +1,11 @@
 # vstack
 
-Run Codex on GitHub-hosted runners to review PRs, implement issues, and propose fixes when CI fails. No Codex GitHub App required.
+vstack reviews pull requests with Codex on GitHub-hosted runners using your own Responses endpoint. It posts a review comment and cannot change code.
 
 ## Setup
 
 1. In **Settings → Secrets and variables → Actions**, add the four settings below. Your HTTPS gateway must be reachable from GitHub.
-2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch. Replace `CI` with your workflow name or remove `workflow_run` for manual use.
+2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch.
 3. Comment `/vic review` on your PR. Follow the run under **Actions → vstack**.
 
 | Setting | Type | Value |
@@ -15,20 +15,16 @@ Run Codex on GitHub-hosted runners to review PRs, implement issues, and propose 
 | `PROXY_API_KEY` | Secret | Responses gateway key |
 | `OTEL_CLIENT_TOKEN` | Secret | Telemetry gateway bearer token |
 
-## Commands
+## Request a review
 
-Only the personal repository owner can run commands on their own issues and same-repository PRs. Start a new top-level comment with `/vic` or `@vicatnight`.
+As the owner of a personal repository, leave a top-level comment on your own open PR from a branch in that repository.
 
-| Command | Result |
-| --- | --- |
-| `/vic review` | Flag problems in the PR diff |
-| `/vic explain` | Summarize changes and risks |
-| `/vic fix <request>` | Propose a PR patch |
-| `/vic implement` | Propose a patch for an open issue |
+- `/vic review` reviews the diff. You can add a focus, such as `/vic review check the retry logic`.
+- `@vicatnight review` is an alias for the same command.
 
-**By default, vstack never pushes code.** It comments as `github-actions[bot]` and saves patches for one day. Eligible CI failures get one repair attempt. Public runs can expose prompts, logs, and patches.
+The review runs read-only. A separate job posts the findings as `github-actions[bot]` after checking the PR revision. Issues and failed CI runs do not trigger the agent.
 
-[Enable writes, troubleshoot CI, and find traces](docs/operations.md)
+[Upgrade the caller, troubleshoot reviews and find traces](docs/operations.md)
 
 ## Contributing
 

@@ -6,37 +6,36 @@ The [caller](../examples/agent.yml) uses the gateway credentials in the target r
 
 Use a URL-safe `OTEL_CLIENT_TOKEN`. Keep the LangWatch ingestion key on the gateway. Codex appends `/v1/logs` and `/v1/traces` to `VSTACK_TELEMETRY_URL`.
 
-## Enable writes
+## Upgrading the caller
 
-1. Give `VSTACK_TOKEN` write access to **Contents**, **Issues**, and **Pull requests** in the target repository.
-2. Set `publish-changes: true` in `.github/workflows/agent.yml`.
+Replace the previous caller with [examples/agent.yml](../examples/agent.yml).
+Remove the `workflow_run` trigger, the `publish-changes` input and the
+`VSTACK_TOKEN` secret mapping. GitHub rejects callers that pass undeclared
+inputs or secrets. The built-in GitHub token is enough to post the review.
 
-Fixes commit to the current PR branch. Issue implementations open a draft PR on a new branch. Humans merge.
+## Skipped and failed reviews
 
-The token determines who comments. To post as a specific user, authorize that account with a narrowly scoped token. A GitHub App posts as its bot. Generate a fresh installation token for each run because it expires. Either credential can trigger CI on pushes.
+Use `/vic review` in a new top-level comment on your own open PR. The workflow
+skips edited comments, reruns, issues, forks, other authors and PRs whose head
+is the default or base branch. If the PR head changes during review, request
+a fresh review on the new revision.
 
-## Skipped runs and rejected patches
-
-Automatic repair requires a failed first attempt of a `pull_request` workflow linked to one open PR. The repository owner must trigger the run and author the current head commit. vstack skips forks, default-branch heads, stale revisions, reruns, and its own repair commits. A new owner commit can trigger another attempt.
-
-PR diffs can contain up to 100,000 characters. Repairs include the last 30,000 characters of failed job logs.
-
-A separate publisher checks the live head and validates the patch against a clean checkout. It commits with GitHub’s `expectedHeadOid` and runs no proposed code. Download `changes.patch` from the run artifact within one day to inspect a rejected patch.
-
-- Maximum 30 regular text files, 256,000 patch bytes, and 512,000 bytes across added or updated files.
-- Hidden paths, executables, symlinks, and `AGENTS.md` are blocked.
+Diffs over 100,000 characters fail before Codex starts. Split the PR into
+smaller changes. The review artifact contains only `reply.md` and expires
+after one day.
 
 ## Traces and privacy
 
 Search for `github.repository`, `github.run_id`, `github.issue_number`, or `git.commit` in the `github` environment. In LangWatch, check **Terminal** for commands missing from **Conversation**. Tool results are capped at 65,536 bytes. If export fails, check the Actions artifact for the reply.
 
-Prompts, diffs, failed logs, tool results, and replies can reach the configured services. Anyone with Actions read access may see logs and artifacts. Keep secrets out of prompts and CI output.
+Prompts, diffs, tool results, and replies can reach the configured services. Anyone with Actions read access may see logs and artifacts. Keep secrets out of prompts and CI output.
 
 ## Workflow safety
 
-Keep the owner and repository checks on `issue_comment` and `workflow_run`. Outsiders can trigger these events, and the workflow can access secrets. Never run fork code or download artifacts from the triggering CI run in a job with credentials.
-
-The agent has a read-only GitHub token. The publisher reads artifacts only from its own vstack run. Proposed edits can affect code run by later CI jobs, so keep branch protections and review enabled.
+Keep the owner and repository checks on `issue_comment`. The reviewer has
+read-only access to the code and PR. A separate job downloads the review
+from the same run, checks the current head and posts a comment using
+`pull-requests: write`. Neither job needs code write access.
 
 ## Development
 

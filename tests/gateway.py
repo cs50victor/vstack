@@ -65,7 +65,7 @@ if __name__ == "__main__":
             TELEMETRY_URL="https://gateway.example/otel",
         )
         os.environ["GITHUB_OUTPUT"] = str(TEMP / "fixture-output")
-        prepare(Task("implement", 1, "0" * 40, "test", "main", "Reply TEST_OK"), TEMP)
+        prepare(Task(1, "0" * 40, "Reply TEST_OK"), TEMP, "+example")
         config = TEMP / "codex-home/config.toml"
         config.write_text(
             config.read_text().replace(
