@@ -184,7 +184,11 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
       on: Record<string, unknown>;
       jobs: Record<
         string,
-        { permissions?: Record<string, string>; secrets?: Record<string, string> }
+        {
+          permissions?: Record<string, string>;
+          secrets?: Record<string, string>;
+          steps?: { env?: Record<string, string> }[];
+        }
       >;
     };
   const example = await read("examples/agent.yml");
@@ -199,6 +203,11 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
   expect(example.on.schedule).toBeUndefined();
   expect(example.on.workflow_dispatch).toBeUndefined();
   expect(Object.values(compiled.jobs.agent.permissions!)).not.toContain("write");
+  const publisherConfig = compiled.jobs.safe_outputs.steps
+    ?.map(step => step.env?.GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG)
+    .find(Boolean);
+  if (!publisherConfig) throw new Error("Missing safe outputs configuration");
+  expect(JSON.parse(publisherConfig).submit_pull_request_review.allowed_events).toEqual(["COMMENT"]);
   expect(entry.jobs.review.permissions).toEqual(required);
   expect(compiled.jobs.flag_findings.permissions).toEqual(entry.jobs.findings.permissions);
   expect(entry.jobs.findings.permissions).toEqual({

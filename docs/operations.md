@@ -34,8 +34,13 @@ For fork reviews, `pull_request_target` runs with the base repository's
 credentials. gh-aw reads configuration from the base repository. vstack
 loads its scripts from the reusable workflow revision. Never check out or
 execute the contributor’s branch in this privileged workflow.
-Codex reads the PR through GitHub tools with shell and editing disabled. The publisher can submit comment-only reviews on
-the reviewed commit and reply in the original thread.
+
+Codex uses Bash and the read-only `gh` CLI to inspect the diff, files and
+threads without a checkout. Codex has full shell access inside gh-aw's
+sandbox. Disabling the edit tool does not prevent local shell writes.
+The `safeoutputs` CLI sends publication requests to a separate job that
+allows only comments on the reviewed commit and replies in the original
+thread. It rejects approvals and requests for changes.
 
 The caller grants the permissions requested by the generated jobs. The agent
 can read contents, issues and PRs. Setup and reporting request Actions read
