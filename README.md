@@ -1,12 +1,26 @@
 # vstack
 
-Three Codex reviewers run in parallel when a pull request opens, reopens or
-gets a new push. Each can leave up to five inline findings and one summary.
+Four Codex reviewers run in parallel when a pull request opens, reopens or
+gets a new push. Each can leave up to five inline findings. The reviewability
+agent stays silent when it finds nothing new. The other three also post a summary.
 Reply to a finding to ask that reviewer a follow-up question.
 
 - [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
+- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
+
+## What fails CI
+
+After each reviewer publishes, vstack checks for unresolved inline findings
+and can turn `vstack / findings` red without waiting for the other reviewers.
+Only a completed review with no open vstack threads can turn it green.
+Outdated threads still count. Summaries, replies and other reviewers'
+comments don't.
+
+Resolving or reopening a thread alone leaves the status unchanged. Push a
+commit or post `/vstack review` as a top-level PR comment to run all four
+reviewers again.
 
 ## Install in a repository
 
@@ -33,7 +47,7 @@ the default `gpt-6.3-astra`.
 
 Reply directly to a vstack inline finding. A fresh session reads
 the thread and current code, then answers there. A top-level response to a
-summary does not start a conversation. Reviews are advisory. The agents have
+summary does not start a conversation. The agents have
 read access and cannot change code, approve or merge.
 
 [Upgrading, permissions, optional telemetry and troubleshooting](docs/operations.md)

@@ -28,9 +28,9 @@ does cover that claim.
 
 For each gap, cite the claim and the relevant assertion or changed line.
 Suggest the smallest check that would distinguish success from failure.
-Put gaps without a changed line in the summary. Accept existing coverage
-and reproducible manual evidence when appropriate. Skip generic requests
-for more tests.
+Anchor each gap to the changed assertion or the behavior it should verify.
+Accept existing coverage and reproducible manual evidence when appropriate.
+Skip generic requests for more tests.
 
 Distinguish what you inspected from what the author reported. Mention
 inaccessible results or results from another revision as limitations in

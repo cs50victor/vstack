@@ -1,10 +1,10 @@
 import { appendFileSync } from "node:fs";
 import { $ } from "bun";
+import { allReviewers, reviewerFromBody } from "./reviewers";
 
 const env = process.env;
 const event = await Bun.file(env.GITHUB_EVENT_PATH!).json();
 const pullsApi = `repos/${env.GITHUB_REPOSITORY}/pulls`;
-const allReviewers = ["bug-catcher", "code-quality", "evidence-checker"];
 
 function isReviewCommand(body: string) {
   const [mention, command] = body.toLowerCase().split(/\s+/, 2);
@@ -28,9 +28,8 @@ async function reviewersForEvent() {
       const rootComment = await $`gh api ${pullsApi}/comments/${rootCommentId}`.json();
       if (rootComment.user.login !== "github-actions[bot]") return [];
       if (rootComment.pull_request_url !== event.pull_request.url) return [];
-      return allReviewers.filter((reviewer) =>
-        rootComment.body.startsWith(`**vstack/${reviewer}**`),
-      );
+      const reviewer = reviewerFromBody(rootComment.body);
+      return reviewer ? [reviewer] : [];
     }
 
     default:

@@ -36,13 +36,15 @@ jobs:
       head: ${{ steps.route.outputs.head }}
       reviewers: ${{ steps.route.outputs.reviewers }}
     steps:
-      - uses: actions/checkout@v7.0.1
+      - &checkout-vstack
+        uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           sparse-checkout: scripts
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2.2.0
+      - &setup-bun
+        uses: oven-sh/setup-bun@v2.2.0
       - name: Select reviewers for this event
         id: route
         env:
@@ -64,6 +66,7 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
+      statuses: write
     uses: ./.github/workflows/review.lock.yml
     with:
       api_path: ${{ needs.target.outputs.api_path }}
@@ -75,3 +78,22 @@ jobs:
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       GH_AW_DEFAULT_OTLP_HEADERS: ${{ secrets.GH_AW_DEFAULT_OTLP_HEADERS }}
+
+  findings:
+    needs: [target, review]
+    if: ${{ !github.event.comment.in_reply_to_id }}
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    steps:
+      - *checkout-vstack
+      - *setup-bun
+      - name: Finalize the findings status after all reviewers finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.target.outputs.number }}
+          REVIEWED_HEAD: ${{ needs.target.outputs.head }}
+          REVIEWS_COMPLETE: "true"
+        run: bun scripts/update-review-status.ts

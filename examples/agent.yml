@@ -18,6 +18,7 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
+      statuses: write
     uses: cs50victor/vstack/.github/workflows/vstack.yml@main
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
