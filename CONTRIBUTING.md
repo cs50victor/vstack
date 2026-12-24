@@ -32,5 +32,5 @@ Report findings, false positives, misses and untested cases.
 Use the [title format](.github/contribution.md#open-a-pull-request) and
 [PR template](.github/pull_request_template.md). Explain caller impact
 and rollback limits. Published comments survive a revert.
-[Match evidence to claims](.github/contribution.md#choose-evidence-for-the-change).
+[Match evidence to claims](.github/contribution.md#required-evidence).
 Link a run for GitHub-dependent behavior.
