@@ -1,32 +1,19 @@
 # Contributing to vstack
 
-Start with what someone reviewing a pull request should see. For example, if the
-author pushes a new commit while a review is running, which revision should the
-finding describe? Write down the expected result before changing the workflow.
+Follow the [shared guide](.github/contribution.md). Define the observable
+outcome for callers. Resolve open decisions through [grilling](.agents/skills/grilling/SKILL.md).
 
-## Choose the right change
+- Automate deterministic rules. Turn recurring corrections into checks.
+- For judgment calls, add a finding and counterexample to the
+  [coding standards](CODING_STANDARDS.md).
+- For caller changes, update the [template](.github/agent.yml) and document
+  migration steps, permissions and secrets.
 
-- **A rule a tool can decide** belongs in a test, linter or workflow check.
-- **A judgment call** belongs in the [coding standards](CODING_STANDARDS.md).
-  Give one example that deserves a finding and one that should pass.
-- **A change to the caller** needs an updated [example](.github/agent.yml).
-  Explain what an existing repository must change, especially new permissions
-  or secrets.
+## Verify
 
-For an open design question, check the code and recent PRs first. Ask about
-the choices that remain, give a recommendation for each, and settle those
-before asking about anything that depends on them. See [Grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md).
-
-## Verify the change
-
-Keep each PR small enough to review and revert independently. For a bug,
-reproduce it first, make the smallest fix, then run the relevant suite.
-
-Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit the
-[workflow source](.github/workflows/review.md) or its shared prompts and
-commit the regenerated lock file. Test the default `/vstack review` and
-a custom `VSTACK_NAME`. Check that a push to a fork PR selects every
-reviewer, an inline reply selects one and a closed PR selects none.
+Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit
+[review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
+Commit the regenerated lockfile.
 
 ```sh
 bun test
@@ -34,20 +21,16 @@ gh aw compile review
 gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
 ```
 
-For a reviewer prompt, try the same two diffs before and after the edit.
-Use one real defect and a similar change that is correct. A useful prompt
-catches the defect without asking the author to change the correct code.
-Record any case you could not run.
+Check default and custom commands. A fork PR push selects all reviewers,
+an inline reply selects its reviewer and a closed PR selects none.
 
-## Open the PR
+Compare old and new prompts on the same defect and a similar correct diff.
+Report findings, false positives, misses and untested cases.
 
-Use the [title format](.github/contribution.md#open-a-pull-request) and fill
-in both sections of the [PR template](.github/pull_request_template.md).
-Under **Why**, explain the impact on calling repositories and what a
-revert can undo. Reverting a workflow leaves published comments in place.
-Under **Evidence**, [match the proof to the change](.github/contribution.md#choose-evidence-for-the-change).
-For a reviewer prompt, show the finding and the case that should pass.
-Link a run when the behavior depends on GitHub.
+## Pull request
 
-If a reviewer has to make the same correction twice, turn it into a check
-when possible. Otherwise add a concrete example to the standards.
+Use the [title format](.github/contribution.md#open-a-pull-request) and
+[PR template](.github/pull_request_template.md). Explain caller impact
+and rollback limits. Published comments survive a revert.
+[Match evidence to claims](.github/contribution.md#choose-evidence-for-the-change).
+Link a run for GitHub-dependent behavior.

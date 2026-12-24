@@ -170,10 +170,9 @@ test("route replies only to the reviewer that opened this PR thread", async () =
 test("a follow-up stays in the original thread, even on the same PR", async () => {
   const env = { THREAD_ID: "42" };
   const answer = { type: "reply_to_pull_request_review_comment", comment_id: 42, body: "Fixed." };
-  const summary = { type: "submit_pull_request_review", body: "Reviewed." };
-  await run("verify", { items: [summary] });
+  const finding = { type: "create_pull_request_review_comment", body: root.body };
   await run("verify", { items: [answer], env });
-  for (const item of [summary, { ...answer, comment_id: 43 }])
+  for (const item of [finding, { ...answer, comment_id: 43 }])
     await expect(run("verify", { items: [item], env })).rejects.toThrow("thread");
   await expect(run("verify", { items: [answer] })).rejects.toThrow("thread");
 });
@@ -207,7 +206,10 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
     ?.map(step => step.env?.GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG)
     .find(Boolean);
   if (!publisherConfig) throw new Error("Missing safe outputs configuration");
-  expect(JSON.parse(publisherConfig).submit_pull_request_review.allowed_events).toEqual(["COMMENT"]);
+  const handlers = JSON.parse(publisherConfig);
+  expect(handlers.create_pull_request_review_comment).toBeDefined();
+  expect(handlers.reply_to_pull_request_review_comment).toBeDefined();
+  expect(handlers.submit_pull_request_review).toBeUndefined();
   expect(entry.jobs.review.permissions).toEqual(required);
   expect(compiled.jobs.flag_findings.permissions).toEqual(entry.jobs.findings.permissions);
   expect(entry.jobs.findings.permissions).toEqual({
