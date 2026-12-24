@@ -22,14 +22,16 @@ before asking about anything that depends on them. See [Grilling](docs/skills.md
 Keep each PR small enough to review and revert independently. For a bug,
 reproduce it first, make the smallest fix, then run the relevant suite.
 
-Use Bun for the new reviewer routing scripts and Python 3.11 or newer
-for the existing runner. For command changes, test the default
-`/vstack review` and a custom `VSTACK_NAME`. Check that the router accepts
-a contributor's fork PR and skips a closed PR.
+Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit the
+[workflow source](.github/workflows/review.md) or its shared prompts and
+commit the regenerated lock file. Test the default `/vstack review` and
+a custom `VSTACK_NAME`. Check that a push to a fork PR selects every
+reviewer, an inline reply selects one and a closed PR selects none.
 
 ```sh
 bun test
-python3 -m unittest discover -s tests -v
+gh aw compile review
+gh aw lint .github/workflows/review.md .github/workflows/*.yml examples/agent.yml
 ```
 
 For a reviewer prompt, try the same two diffs before and after the edit.

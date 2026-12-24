@@ -1,31 +1,42 @@
 # vstack
 
-vstack reviews pull requests with Codex on GitHub-hosted runners using your own Responses endpoint. It posts a review comment and cannot change code.
+Three Codex reviewers run in parallel when a pull request opens, reopens or
+gets a new push. Each can leave up to five inline findings and one summary.
+Reply to a finding to ask that reviewer a follow-up question.
 
-## Setup
+- [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
+- [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
+- [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
 
-1. In **Settings → Secrets and variables → Actions**, add the four settings below. Your HTTPS gateway must be reachable from GitHub.
-2. Copy [examples/agent.yml](examples/agent.yml) to `.github/workflows/agent.yml` on the default branch.
-3. Comment `/vstack review` on your PR. Follow the run under **Actions → vstack**.
+## Install in a repository
 
-| Setting | Type | Value |
-| --- | --- | --- |
-| `VSTACK_RESPONSES_URL` | Variable | `https://gateway.example/v1/responses` |
-| `VSTACK_TELEMETRY_URL` | Variable | `https://gateway.example/otel` |
-| `PROXY_API_KEY` | Secret | Responses gateway key |
-| `OTEL_CLIENT_TOKEN` | Secret | Telemetry gateway bearer token |
+1. In **Settings → Secrets and variables → Actions**, save your gateway key as
+   the **secret** `OPENAI_API_KEY`. Set the **variable** `OPENAI_BASE_URL` to
+   your HTTPS base URL, such as `https://gateway.example/v1`. Omit `/responses`.
+2. Copy [examples/agent.yml](examples/agent.yml) to
+   `.github/workflows/agent.yml` on the default branch. The example tracks
+   vstack's `main`. Pin the reference to a reviewed commit for controlled updates.
+3. Open a PR or push to an open one. A newer push cancels the previous
+   automatic review on that PR. Use a top-level comment such as
+   `/vstack review check the retry logic` for a manual review.
 
-## Request a review
+The example accepts fork PRs and requests from any contributor. Each review
+uses the calling repository's gateway credentials and can incur charges.
+For manual reviews only, remove the `pull_request_target` trigger.
+Keep any access restrictions in your caller.
 
-As the owner of a personal repository, leave a top-level comment on your own open PR from a branch in that repository.
+## Commands and replies
 
-The default command is `/vstack review`. Add a focus if needed, such as `/vstack review check the retry logic`.
+Set the optional variable `VSTACK_NAME` to `atlas` to use `/atlas review`.
+The alias `@vicatnight review` also works. Set `VSTACK_MODEL` to override
+the default `gpt-6.3-astra`.
 
-To customize the command, open **Settings → Secrets and variables → Actions → Variables** in the calling repository. Set `VSTACK_NAME` to the name without the slash. For example, `atlas` changes the command to `/atlas review`. The alias `@vicatnight review` works with any name.
+Reply directly to a vstack inline finding. A fresh session reads
+the thread and current code, then answers there. A top-level response to a
+summary does not start a conversation. Reviews are advisory. The agents have
+read access and cannot change code, approve or merge.
 
-The review runs read-only. A separate job posts the findings as `github-actions[bot]` after checking the PR revision. Issues and failed CI runs do not trigger the agent.
-
-[Upgrade the caller, troubleshoot reviews and find traces](docs/operations.md)
+[Upgrading, permissions, optional telemetry and troubleshooting](docs/operations.md)
 
 ## Contributing
 

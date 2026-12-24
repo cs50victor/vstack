@@ -173,3 +173,27 @@ test("a follow-up stays in the original thread, even on the same PR", async () =
     await expect(run("verify", { items: [item], env })).rejects.toThrow("thread");
   await expect(run("verify", { items: [answer] })).rejects.toThrow("thread");
 });
+
+test("caller grants the compiled jobs' permissions while Codex stays read-only", async () => {
+  const read = async (file: string) =>
+    Bun.YAML.parse(await Bun.file(file).text()) as {
+      jobs: Record<
+        string,
+        { permissions?: Record<string, string>; secrets?: Record<string, string> }
+      >;
+    };
+  const example = await read("examples/agent.yml");
+  const entry = await read(".github/workflows/vstack.yml");
+  const compiled = await read(".github/workflows/review.lock.yml");
+  const required: Record<string, string> = {};
+  for (const job of Object.values(compiled.jobs)) {
+    for (const [scope, level] of Object.entries(job.permissions ?? {}))
+      if (level === "write" || !required[scope]) required[scope] = level;
+  }
+  expect(required.contents).toBe("read");
+  expect(Object.values(compiled.jobs.agent.permissions!)).not.toContain("write");
+  for (const caller of [example, entry]) {
+    expect(caller.jobs.review.permissions).toEqual(required);
+    expect(caller.jobs.review.secrets?.OPENAI_API_KEY).toBe("${{ secrets.OPENAI_API_KEY }}");
+  }
+});
