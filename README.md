@@ -1,4 +1,4 @@
-# vstack
+<h1 align="center">vstack</h1>
 
 Four Codex reviewers run in parallel when a pull request opens, reopens or
 gets a new push. Each can leave up to five inline findings. The reviewability
