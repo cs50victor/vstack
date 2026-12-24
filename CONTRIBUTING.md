@@ -15,7 +15,7 @@ finding describe? Write down the expected result before changing the workflow.
 
 For an open design question, check the code and recent PRs first. Ask about
 the choices that remain, give a recommendation for each, and settle those
-before asking about anything that depends on them. See [Grilling](docs/skills.md#planning).
+before asking about anything that depends on them. See [Grilling](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md).
 
 ## Verify the change
 
