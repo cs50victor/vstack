@@ -11,6 +11,7 @@ with the PR description, the diff and these standards.
 | --- | --- | --- |
 | Correctness | A changed line produces an incorrect result for a specific input or sequence of events. | A failure that requires an assumption you cannot verify. |
 | Maintainability | A change makes a concrete maintenance task harder, such as requiring every caller to reproduce the same decision. | Personal style, speculative abstractions and checks a tool already enforces. |
+| Evidence | A check would still pass if the claimed behavior were broken. | Missing new tests when existing checks already demonstrate the behavior. |
 
 For each finding, cite the changed file and line, show the trigger or
 maintenance cost, and give the smallest useful correction. Keep reviews

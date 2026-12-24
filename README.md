@@ -30,3 +30,13 @@ The review runs read-only. A separate job posts the findings as `github-actions[
 ## Contributing
 
 [Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)
+
+### Reuse the contribution guide
+
+Copy [the template](.github/contribution.md) into a new repository as
+`.github/CONTRIBUTING.md` and add its setup and test commands. To follow
+updates from vstack, paste this link into the repository's guide instead.
+
+```md
+[Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
+```
