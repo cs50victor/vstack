@@ -1,7 +1,5 @@
 <h1 align="center">vstack</h1>
 
-Four Codex reviewers check each pull request when it opens, reopens or gets a new push.
-
 ## How to use vstack
 
 1. Copy vstack’s [.agents/](.agents/) into your repository root. Keep any existing skills.
