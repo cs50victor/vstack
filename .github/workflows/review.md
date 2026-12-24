@@ -55,6 +55,7 @@ imports:
   - shared/bug-catcher.md
   - shared/code-quality.md
   - shared/evidence-checker.md
+  - shared/pr-reviewability.md
 safe-outputs:
   github-token: ${{ secrets.GITHUB_TOKEN }}
   activation-comments: false

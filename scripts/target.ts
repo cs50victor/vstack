@@ -4,7 +4,7 @@ import { $ } from "bun";
 const env = process.env;
 const event = await Bun.file(env.GITHUB_EVENT_PATH!).json();
 const pullsApi = `repos/${env.GITHUB_REPOSITORY}/pulls`;
-const allReviewers = ["bug-catcher", "code-quality", "evidence-checker"];
+const allReviewers = ["bug-catcher", "code-quality", "evidence-checker", "pr-reviewability"];
 
 function isReviewCommand(body: string) {
   const [mention, command] = body.toLowerCase().split(/\s+/, 2);

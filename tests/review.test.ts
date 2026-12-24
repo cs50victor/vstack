@@ -76,7 +76,8 @@ async function run(
   }
 }
 
-const allReviewers = 'reviewers=["bug-catcher","code-quality","evidence-checker"]';
+const allReviewers =
+  'reviewers=["bug-catcher","code-quality","evidence-checker","pr-reviewability"]';
 
 test("automatic reviews use the revision from the fork PR event", async () => {
   const head = { ...pr.head, sha: "c".repeat(40) };
@@ -151,7 +152,7 @@ test("route replies only to the reviewer that opened this PR thread", async () =
   const routeReply = (parent: typeof root) =>
     run("target", { eventName: "pull_request_review_comment", event: reply, parent });
 
-  for (const role of ["bug-catcher", "code-quality", "evidence-checker"]) {
+  for (const role of ["bug-catcher", "code-quality", "evidence-checker", "pr-reviewability"]) {
     const parent = { ...root, body: `**vstack/${role}** Check the empty case.` };
     expect(await routeReply(parent)).toContain(`reviewers=["${role}"]`);
   }

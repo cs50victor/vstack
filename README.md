@@ -1,12 +1,13 @@
 # vstack
 
-Three Codex reviewers run in parallel when a pull request opens, reopens or
+Four Codex reviewers run in parallel when a pull request opens, reopens or
 gets a new push. Each can leave up to five inline findings and one summary.
 Reply to a finding to ask that reviewer a follow-up question.
 
 - [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
+- [PR reviewability](.github/workflows/shared/pr-reviewability.md) checks whether the changes fit together and suggests a practical split when it would help. Its verdict is advisory, with no size cutoff.
 
 ## Install in a repository
 
