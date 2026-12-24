@@ -48,9 +48,8 @@ detection can send code, prompts and discussion to your gateway and incur charge
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
 - [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
 
-Each reviewer can post up to five inline findings. The reviewability agent stays
-silent when it finds nothing new. The other three also post a summary. A new
-push cancels the previous automatic review on that PR.
+Each reviewer posts up to five inline findings and stays silent when
+there are no new findings. A new push cancels the previous automatic review.
 
 ## What fails CI
 
@@ -71,8 +70,7 @@ The alias `@vicatnight review` also works. Set `VSTACK_MODEL` to override
 the default `gpt-6.3-astra`.
 
 Reply directly to a vstack inline finding. A fresh session reads
-the thread and current code, then answers there. A top-level response to a
-summary does not start a conversation. Replies leave CI unchanged.
+the thread and current code, then answers there. Replies leave CI unchanged.
 
 ## Troubleshooting
 

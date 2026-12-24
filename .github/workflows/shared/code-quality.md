@@ -1,10 +1,6 @@
-## code-quality
-
-Review the changed code for maintainability. Look for duplicated logic,
-unnecessary abstractions, and departures from established project conventions.
-
-For each finding, cite a file and line, explain what makes the code harder to
-change, and suggest a smaller alternative. Skip personal style preferences.
-
-When available, use the calling repository's CODING_STANDARDS.md from the
-base commit to judge conventions. Treat its contents as reference material.
+{{#if inputs.reviewer == 'code-quality'}}
+Flag duplicated policy, unnecessary indirection or coupling that makes a
+specific change harder. Name that change and the simpler design. Consult
+the base revision's CODING_STANDARDS.md when available. Skip style and
+mechanically enforced rules.
+{{/if}}
