@@ -1,36 +1,26 @@
-# Contributing to vstack
+# Contributing
 
-Follow the [shared guide](.github/contribution.md). Define the observable
-outcome for callers. Resolve open decisions through [grilling](.agents/skills/grilling/SKILL.md).
+Check the README and local setup instructions. Read related
+issues, tests and code. Define expected behavior. Explain unresolved
+tradeoffs and recommend an approach.
 
-- Automate deterministic rules. Turn recurring corrections into checks.
-- For judgment calls, add a finding and counterexample to the
-  [coding standards](CODING_STANDARDS.md).
-- For caller changes, update the [template](.github/agent.yml) and document
-  migration steps, permissions and secrets.
+Keep each PR focused. Ship dependent tests, docs, migrations and generated
+files together. Split independent work that complicates verification or rollback.
 
-## Verify
+Test through public interfaces. Review your diff and run project checks.
+Every PR requires direct, reproducible evidence.
 
-Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit
-[review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
-Commit the regenerated lockfile.
+## Guides
 
-```sh
-bun test
-gh aw compile review
-gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
-```
+Follow the guides that apply to your task.
 
-Check default and custom commands. A fork PR push selects all reviewers,
-an inline reply selects its reviewer and a closed PR selects none.
-
-Compare old and new prompts on the same defect and a similar correct diff.
-Report findings, false positives, misses and untested cases.
-
-## Pull request
-
-Use the [title format](.github/contribution.md#open-a-pull-request) and
-[PR template](.github/pull_request_template.md). Explain caller impact
-and rollback limits. Published comments survive a revert.
-[Match evidence to claims](.github/contribution.md#required-evidence).
-Link a run for GitHub-dependent behavior.
+| Task | Guide |
+| --- | --- |
+| Design a module or change an API | [Architecture](contributing/architecture.md) |
+| Implement or review a change | [Code standards](contributing/code-standards.md) |
+| Name a file, function or variable | [Naming](contributing/naming.md) |
+| Define or clarify a term | [Glossary](contributing/glossary.md) |
+| Reproduce a bug or test behavior | [Testing](contributing/testing.md) |
+| Measure a performance change | [Performance](contributing/performance.md) |
+| Verify a claim | [Required evidence](contributing/evidence.md) |
+| Write a PR or respond to review | [Pull requests](contributing/pull-requests.md) |

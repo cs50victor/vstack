@@ -12,8 +12,14 @@
    | From vstack | To your repository |
    | --- | --- |
    | [.github/agent.yml](.github/agent.yml) | `.github/workflows/agent.yml` |
-   | [.github/contribution.md](.github/contribution.md) | `.github/CONTRIBUTING.md` |
+   | [AGENTS.md](AGENTS.md) | `AGENTS.md` |
+   | [CONTRIBUTING.md](CONTRIBUTING.md) | `CONTRIBUTING.md` |
+   | [contributing/](contributing/) | `contributing/` |
    | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
+
+   If you already have `.github/CONTRIBUTING.md`, GitHub shows it first.
+   Merge its rules into the root guide and replace the old content with
+   `[Contributing](../CONTRIBUTING.md)`.
 
 4. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
    in your repository. Include the copied files, dev tools, hooks and CI in
@@ -33,6 +39,7 @@ detection can send code, prompts and discussion to your gateway and incur charge
 <details>
 <summary>Upgrading an existing caller</summary>
 
+- To follow guide updates without copying files, link to the [shared index](https://github.com/cs50victor/vstack/blob/main/CONTRIBUTING.md) from your local guide.
 - Replace the old workflow with the example, including both comment triggers
   and `statuses: write`. Drop the old inputs, telemetry mapping, schedule and
   manual dispatch.
@@ -94,11 +101,29 @@ For authentication, store comma-separated `key=value` headers in the
 
 ## Contributing
 
-[Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md)
+Start with the [shared guide](CONTRIBUTING.md) and [vstack coding standards](CODING_STANDARDS.md).
+Define the observable outcome for callers. Resolve open decisions through
+[grilling](.agents/skills/grilling/SKILL.md).
 
-To follow updates to the [shared guide](.github/contribution.md), link to it
-from your project’s contribution guide instead of copying it.
+For caller changes, update the [template](.github/agent.yml) and document
+migration steps, permissions and secrets. Explain rollback limits in the
+[PR description](.github/pull_request_template.md). Published comments survive a revert.
 
-```md
-[Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
+### Verify vstack
+
+Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit
+[review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
+Commit the regenerated lockfile.
+
+```sh
+bun test
+gh aw compile review
+gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
 ```
+
+Check default and custom commands. A fork PR push selects all reviewers,
+an inline reply selects its reviewer and a closed PR selects none.
+Link a run for GitHub-dependent behavior.
+
+Compare old and new prompts on the same defect and a similar correct diff.
+Report findings, false positives, misses and untested cases.

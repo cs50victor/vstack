@@ -22,7 +22,7 @@ Fill gaps without duplicating checks.
 - For existing debt, baseline current violations and fail on regressions.
   Preserve full checks on clean code. Keep unrelated cleanup out of setup.
 - Install a fast pre-commit hook for staged files. Provide one command for
-  all checks. Document setup, hooks and that command in the contribution guide.
+  all checks. Document setup, hooks and that command in the README.
 
 ## 3. Verify CI
 
