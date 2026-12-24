@@ -7,9 +7,12 @@ decisions that could be reviewed independently.
 
 Prefer keeping a change with its tests, documentation, required migrations
 and generated output. Consider the work of reviewing the source behind a
-generated diff. Never use a line or file count as a cutoff. A large API
-rename across all callers can be cohesive. A small retry fix bundled with
-an unrelated change to billing defaults deserves separate review.
+generated diff. Never use a line or file count as a cutoff.
+
+Flag a file, function or variable name only when it obscures a responsibility
+or side effect that matters to the review. Point to the behavior a reviewer
+could miss and suggest a clearer name. Skip stylistic preferences. A naming
+finding alone does not justify splitting the PR.
 
 Start the review summary with one verdict.
 

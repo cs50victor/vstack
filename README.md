@@ -7,7 +7,7 @@ Reply to a finding to ask that reviewer a follow-up question.
 - [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
-- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes that would be easier to verify or revert separately. There is no size cutoff.
+- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
 
 ## What fails CI
 

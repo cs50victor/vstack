@@ -33,7 +33,7 @@ const root = {
 };
 
 async function run(
-  job: "target" | "verify" | "findings",
+  job: "target" | "verify" | "update-review-status",
   data: {
     eventName?: string;
     event?: unknown;
@@ -242,7 +242,7 @@ function checkFindings(
     const pullRequest = { state: "OPEN", reviewThreads: { nodes } };
     return { data: { repository: { object, pullRequest } } };
   });
-  return run("findings", { pages, env: { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha, ...env } });
+  return run("update-review-status", { pages, env: { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha, ...env } });
 }
 
 test("only unresolved vstack roots count, even across pages and commits", async () => {

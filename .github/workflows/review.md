@@ -118,7 +118,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ inputs.number }}
           REVIEWED_HEAD: ${{ inputs.head }}
-        run: bun vstack/scripts/findings.ts
+        run: bun vstack/scripts/update-review-status.ts
 ---
 
 ## Assignment
