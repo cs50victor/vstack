@@ -2,30 +2,31 @@
 
 ## How to use vstack
 
-1. Copy vstack’s [.agents/](.agents/) into your repository root. Keep any existing skills.
-2. In **Settings → Secrets and variables → Actions**, add these two values.
-   - **Secret** `OPENAI_API_KEY` with your gateway key.
-   - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as
-     `https://gateway.example/v1`. Leave off `/responses`.
-3. Copy these files from vstack. Merge with existing files to preserve local rules.
-
-   | From vstack | To your repository |
-   | --- | --- |
-   | [.github/agent.yml](.github/agent.yml) | `.github/workflows/agent.yml` |
-   | [AGENTS.md](AGENTS.md) | `AGENTS.md` |
-   | [CONTRIBUTING.md](CONTRIBUTING.md) | `CONTRIBUTING.md` |
-   | [contributing/](contributing/) | `contributing/` |
-   | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
+1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
+   directory into your repository root. Merge any existing contribution rules.
 
    If you already have `.github/CONTRIBUTING.md`, GitHub shows it first.
    Merge its rules into the root guide and replace the old content with
    `[Contributing](../CONTRIBUTING.md)`.
 
-4. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
+2. Copy [AGENTS.md](AGENTS.md) and [.agents/](.agents/) into the same root.
+   Merge with existing files to preserve local instructions and skills.
+3. In **Settings → Secrets and variables → Actions**, add these two values.
+   - **Secret** `OPENAI_API_KEY` with your gateway key.
+   - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as
+     `https://gateway.example/v1`. Leave off `/responses`.
+4. Copy the GitHub templates. Preserve existing rules.
+
+   | From vstack | To your repository |
+   | --- | --- |
+   | [.github/agent.yml](.github/agent.yml) | `.github/workflows/agent.yml` |
+   | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
+
+5. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
    in your repository. Include the copied files, dev tools, hooks and CI in
    the setup PR.
-5. Merge the setup PR. Open another PR and verify **Actions → vstack**.
-6. Finish branch protection by requiring the passing `vstack / findings`
+6. Merge the setup PR. Open another PR and verify **Actions → vstack**.
+7. Finish branch protection by requiring the passing `vstack / findings`
    status. Comment `/vstack review` to rerun reviews.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
@@ -39,7 +40,7 @@ detection can send code, prompts and discussion to your gateway and incur charge
 <details>
 <summary>Upgrading an existing caller</summary>
 
-- To follow guide updates without copying files, link to the [shared index](https://github.com/cs50victor/vstack/blob/main/CONTRIBUTING.md) from your local guide.
+- Update `CONTRIBUTING.md` and `contributing/` together. Preserve local rules.
 - Replace the old workflow with the example, including both comment triggers
   and `statuses: write`. Drop the old inputs, telemetry mapping, schedule and
   manual dispatch.

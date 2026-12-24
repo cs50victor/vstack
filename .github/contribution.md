@@ -1,6 +1,7 @@
 # Contributing
 
-The shared guide moved to [CONTRIBUTING.md](../CONTRIBUTING.md).
+Copy [CONTRIBUTING.md](../CONTRIBUTING.md) and the entire
+[contributing/](../contributing/) directory into your repository root.
 
 ## Open a pull request
 
