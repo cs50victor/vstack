@@ -30,3 +30,21 @@ The review runs read-only. A separate job posts the findings as `github-actions[
 ## Contributing
 
 [Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)
+
+### Reuse the contribution guide
+
+Copy [the guide](.github/contribution.md) into a new repository as
+`.github/CONTRIBUTING.md`. Add your project's setup and test commands,
+then link to its coding standards and example pull requests.
+
+To follow updates from vstack, paste this link into your guide instead.
+
+```md
+[Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
+```
+
+Copy [the PR template](.github/pull_request_template.md) to the same path on
+your default branch to prefill **Why** and **Evidence**. The
+[evidence checker](.github/workflows/shared/evidence-checker.md) describes
+what to look for, including UI screenshot matrices and benchmark results.
+The template adds no merge requirement.

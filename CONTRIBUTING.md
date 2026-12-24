@@ -37,13 +37,13 @@ Record any case you could not run.
 
 ## Open the PR
 
-Use a `type: summary` title. Keep the body brief.
-
-- Describe the **change** from the caller’s point of view.
-- Show **evidence** with a failing example and the passing result. Link a
-  run when the behavior depends on GitHub.
-- Explain **merge risk**. Name the repositories affected and what a revert
-  can undo. Reverting a workflow leaves published comments in place.
+Use the [title format](.github/contribution.md#open-a-pull-request) and fill
+in both sections of the [PR template](.github/pull_request_template.md).
+Under **Why**, explain the impact on calling repositories and what a
+revert can undo. Reverting a workflow leaves published comments in place.
+Under **Evidence**, [match the proof to the change](.github/contribution.md#choose-evidence-for-the-change).
+For a reviewer prompt, show the finding and the case that should pass.
+Link a run when the behavior depends on GitHub.
 
 If a reviewer has to make the same correction twice, turn it into a check
 when possible. Otherwise add a concrete example to the standards.
