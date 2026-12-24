@@ -1,39 +1,27 @@
 <h1 align="center">vstack</h1>
 
-Four Codex reviewers run in parallel when a pull request opens, reopens or
-gets a new push. Each can leave up to five inline findings. The reviewability
-agent stays silent when it finds nothing new. The other three also post a summary.
-Reply to a finding to ask that reviewer a follow-up question.
+## How to use vstack
 
-- [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
-- [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
-- [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
-- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
+1. Copy vstack’s [.agents/](.agents/) into your repository root. Keep any existing skills.
+2. Run the commands in [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md) with your `OWNER/REPO`
+   to enable squash-only merges and automatic branch deletion.
+3. In **Settings → Secrets and variables → Actions**, add these two values.
+   - **Secret** `OPENAI_API_KEY` with your gateway key.
+   - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as
+     `https://gateway.example/v1`. Leave off `/responses`.
+4. Copy these three files from vstack into your repository.
 
-## What fails CI
+   | From vstack | To your repository |
+   | --- | --- |
+   | [.github/agent.yml](.github/agent.yml) | `.github/workflows/agent.yml` |
+   | [.github/contribution.md](.github/contribution.md) | `.github/CONTRIBUTING.md` |
+   | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
 
-Require `vstack / findings` in branch rules to block merges. The workflow
-can pass while this status is red. Any reviewer can flag open findings
-immediately. Only a full review with no open findings can turn the status green.
+5. Add your setup and test commands to the contribution guide. Merge the files into your default branch.
+6. Open a new PR and check **Actions → vstack**. Comment `/vstack review` to run it again.
 
-[Unresolved threads](scripts/update-review-status.ts) count even on outdated
-lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
-GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
-for resolving or reopening threads. Push or post `/vstack review` to refresh
-the status. Both rerun all four reviewers and use tokens.
-
-## Install in a repository
-
-1. In **Settings → Secrets and variables → Actions**, save your gateway key as
-   the **secret** `OPENAI_API_KEY`. Set the **variable** `OPENAI_BASE_URL` to
-   your HTTPS base URL, such as `https://gateway.example/v1`. Omit `/responses`.
-   GitHub-hosted runners must be able to reach the gateway's Responses API.
-2. Copy [.github/agent.yml](.github/agent.yml) to
-   `.github/workflows/agent.yml` on the default branch. The example tracks
-   vstack's `main`. Pin the reference to a reviewed commit for controlled updates.
-3. Open a PR or push to an open one. A newer push cancels the previous
-   automatic review on that PR. Use a top-level comment such as
-   `/vstack review check the retry logic` for a manual review.
+The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
+for controlled updates.
 
 Any contributor can request a review. Restrict access with `jobs.review.if`. Remove
 `pull_request_target` for manual reviews only. Fork reviews use base repository
@@ -53,6 +41,29 @@ detection can send code, prompts and discussion to your gateway and incur charge
 
 </details>
 
+## What gets reviewed
+
+- [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
+- [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
+- [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
+- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
+
+Each reviewer can post up to five inline findings. The reviewability agent stays
+silent when it finds nothing new. The other three also post a summary. A new
+push cancels the previous automatic review on that PR.
+
+## What fails CI
+
+Require `vstack / findings` in branch rules to block merges. The workflow
+can pass while this status is red. Any reviewer can flag open findings
+immediately. Only a full review with no open findings can turn the status green.
+
+[Unresolved threads](scripts/update-review-status.ts) count even on outdated
+lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
+GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+for resolving or reopening threads. Push or post `/vstack review` to refresh
+the status. Both rerun all four reviewers and use tokens.
+
 ## Commands and replies
 
 Set the optional Actions variable `VSTACK_NAME` to `atlas` to use `/atlas review`.
@@ -66,7 +77,8 @@ summary does not start a conversation. Replies leave CI unchanged.
 ## Troubleshooting
 
 In **Actions → vstack**, check [event routing](scripts/target.ts) first.
-Reruns, edited comments and closed PRs are skipped. A missing or invalid
+Reruns, edited comments and closed PRs are skipped. GitHub-hosted runners must
+be able to reach your gateway’s Responses API. A missing or invalid
 `OPENAI_BASE_URL` stops review before inference. For missing comments, check
 each reviewer's `agent`, `detection` and `safe_outputs` jobs.
 
@@ -84,20 +96,9 @@ For authentication, store comma-separated `key=value` headers in the
 
 [Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md)
 
-### Reuse the contribution guide
-
-Copy [the guide](.github/contribution.md) into a new repository as
-`.github/CONTRIBUTING.md`. Add your project's setup and test commands,
-then link to its coding standards and example pull requests.
-
-To follow updates from vstack, paste this link into your guide instead.
+To follow updates to the [shared guide](.github/contribution.md), link to it
+from your project’s contribution guide instead of copying it.
 
 ```md
 [Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
 ```
-
-Copy [the PR template](.github/pull_request_template.md) to the same path on
-your default branch to prefill **Why** and **Evidence**. The
-[evidence checker](.github/workflows/shared/evidence-checker.md) describes
-what to look for, including UI screenshot matrices and benchmark results.
-The template adds no merge requirement.
