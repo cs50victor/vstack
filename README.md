@@ -16,7 +16,7 @@ After each reviewer publishes, vstack checks for unresolved inline findings
 and can turn `vstack / findings` red without waiting for the other reviewers.
 Only a completed review with no open vstack threads can turn it green.
 Outdated threads still count. Summaries, replies and other reviewers'
-comments don't.
+comments don't. To block merges, require `vstack / findings` in your branch rules.
 
 Resolving or reopening a thread alone leaves the status unchanged. Push a
 commit or post `/vstack review` as a top-level PR comment to run all four
@@ -49,8 +49,6 @@ Reply directly to a vstack inline finding. A fresh session reads
 the thread and current code, then answers there. A top-level response to a
 summary does not start a conversation. The agents have
 read access and cannot change code, approve or merge.
-
-[Upgrading, permissions, optional telemetry and troubleshooting](docs/operations.md)
 
 ## Contributing
 
