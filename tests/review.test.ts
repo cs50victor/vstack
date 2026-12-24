@@ -33,13 +33,14 @@ const root = {
 };
 
 async function run(
-  job: "target" | "verify",
+  job: "target" | "verify" | "findings",
   data: {
     eventName?: string;
     event?: unknown;
     parent?: unknown;
     target?: unknown;
     items?: unknown[];
+    pages?: unknown[];
     env?: Record<string, string>;
   } = {},
 ) {
@@ -50,9 +51,10 @@ async function run(
       pr: data.target ?? pr,
       root: data.parent ?? root,
       result: { items: data.items },
+      pages: data.pages,
     };
     for (const [name, value] of Object.entries(files))
-      await Bun.write(join(cwd, name + ".json"), JSON.stringify(value));
+      if (value !== undefined) await Bun.write(join(cwd, name + ".json"), JSON.stringify(value));
 
     const result = Bun.spawnSync([process.execPath, join(process.cwd(), "scripts", job + ".ts")], {
       cwd,
@@ -65,6 +67,7 @@ async function run(
         OPENAI_BASE_URL: "https://gateway.example/v1/",
         REVIEW_OUTPUT: "result.json",
         THREAD_ID: "0",
+        REVIEWER: "code-quality",
         ...data.env,
       },
     });
@@ -193,8 +196,72 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
   }
   expect(required.contents).toBe("read");
   expect(Object.values(compiled.jobs.agent.permissions!)).not.toContain("write");
+  expect(entry.jobs.review.permissions).toEqual(required);
+  expect(entry.jobs.findings.permissions).toEqual({
+    contents: "read", "pull-requests": "read", statuses: "write",
+  });
+  expect(example.jobs.review.permissions).toEqual({ ...required, statuses: "write" });
   for (const caller of [example, entry]) {
-    expect(caller.jobs.review.permissions).toEqual(required);
     expect(caller.jobs.review.secrets?.OPENAI_API_KEY).toBe("${{ secrets.OPENAI_API_KEY }}");
   }
+});
+
+test("a finding must identify the assigned reviewer before publication", async () => {
+  const finding = { type: "create_pull_request_review_comment", body: root.body };
+  await run("verify", { items: [finding] });
+  for (const body of ["Fix this", "**vstack/bug-catcher** Fix this"]) {
+    await expect(run("verify", { items: [{ ...finding, body }] })).rejects.toThrow("reviewer");
+  }
+});
+
+const githubActions = { __typename: "Bot", login: "github-actions" };
+function thread(body: string, author = githubActions, isResolved = false) {
+  return { isResolved, comments: { nodes: [{ author, body }] } };
+}
+
+function checkFindings(
+  threadPages: ReturnType<typeof thread>[][],
+  previous?: { state: string; description: string },
+  env: Record<string, string> = {},
+) {
+  const commit = { oid: pr.head.sha, status: previous ? { context: previous } : null };
+  const pages = threadPages.map((nodes) => {
+    const pullRequest = {
+      state: "OPEN", commits: { nodes: [{ commit }] }, reviewThreads: { nodes },
+    };
+    return { data: { repository: { pullRequest } } };
+  });
+  return run("findings", { pages, env });
+}
+
+test("only unresolved vstack roots count, even across pages and commits", async () => {
+  const ignored = [
+    thread(root.body, { __typename: "User", login: "someone" }),
+    thread(root.body, { __typename: "Bot", login: "another-bot" }),
+    thread("**vstack/unknown**"),
+    thread("Unrelated comment"),
+    thread(root.body, githubActions, true),
+  ];
+  const completed = { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha };
+  expect(await checkFindings([ignored], undefined, completed)).toContain("state=success");
+
+  const finding = thread("**vstack/pr-reviewability** Split this change.");
+  const failure = await checkFindings([ignored, [finding]], undefined, completed);
+  expect(failure).toContain(`statuses/${pr.head.sha}`);
+  expect(failure).toContain("context=vstack / findings");
+  expect(failure).toContain("state=failure");
+  expect(failure).toContain("1 unresolved vstack finding");
+});
+
+test("refresh resolves and reopens the same status without certifying unrelated PRs", async () => {
+  const failed = { state: "FAILURE", description: "1 unresolved vstack finding" };
+  const passed = { state: "SUCCESS", description: "0 unresolved vstack findings" };
+  const open = thread(root.body);
+  const resolved = { ...open, isResolved: true };
+  expect(await checkFindings([[open]], failed)).toBe("");
+  expect(await checkFindings([[open, open]], failed)).toContain("2 unresolved");
+  expect(await checkFindings([[resolved]], failed)).toContain("state=success");
+  expect(await checkFindings([[open]], passed)).toContain("state=failure");
+  expect(await checkFindings([[]])).toBe("");
+  expect(await checkFindings([[]], undefined, { PR_NUMBER: "3", REVIEWED_HEAD: pr.base.sha })).toBe("");
 });

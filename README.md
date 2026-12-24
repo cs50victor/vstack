@@ -7,7 +7,18 @@ Reply to a finding to ask that reviewer a follow-up question.
 - [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
-- [PR reviewability](.github/workflows/shared/pr-reviewability.md) checks whether the changes fit together and suggests a practical split when it would help. Its verdict is advisory, with no size cutoff.
+- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes that would be easier to verify or revert separately. There is no size cutoff.
+
+## What fails CI
+
+`vstack / findings` fails while any inline finding from the four reviewers
+remains unresolved, even if a push made the line outdated. Resolve the last
+thread to turn the check green. Reopening one turns it red again. Summaries,
+replies and other reviewers' comments don't count.
+
+The status updates after reviews and on a five-minute schedule. To refresh
+it sooner, use **Actions → vstack → Run workflow** on the default branch.
+Both scheduled and manual refreshes skip Codex.
 
 ## Install in a repository
 
@@ -34,7 +45,7 @@ the default `gpt-6.3-astra`.
 
 Reply directly to a vstack inline finding. A fresh session reads
 the thread and current code, then answers there. A top-level response to a
-summary does not start a conversation. Reviews are advisory. The agents have
+summary does not start a conversation. The agents have
 read access and cannot change code, approve or merge.
 
 [Upgrading, permissions, optional telemetry and troubleshooting](docs/operations.md)

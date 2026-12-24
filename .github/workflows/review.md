@@ -93,10 +93,11 @@ safe-outputs:
         persist-credentials: false
     # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
     - uses: oven-sh/setup-bun@v2.2.0
-    - name: Keep replies in the original review thread
+    - name: Check reviewer labels and reply threads
       env:
         REVIEW_OUTPUT: ${{ steps.setup-agent-output-env.outputs.GH_AW_AGENT_OUTPUT }}
         THREAD_ID: ${{ inputs.thread }}
+        REVIEWER: ${{ inputs.reviewer }}
       run: bun vstack/scripts/verify.ts
 ---
 
@@ -118,7 +119,10 @@ read the discussion and answer the latest question with evidence from the
 current code. Call reply_to_pull_request_review_comment once using the root
 comment ID. Do not start a new review.
 
-Otherwise, start each inline body with the literal Markdown prefix
+Otherwise, publish each substantiated finding as a separate inline thread.
+Open threads fail the vstack check. Skip speculation, nits and praise.
+Check existing threads first. Do not duplicate an open finding or resolve it.
+Start each inline body with the literal Markdown prefix
 `**vstack/${{ inputs.reviewer }}**` followed by a space.
 Use create_pull_request_review_comment on at most five changed right-side lines.
 Finish with one submit_pull_request_review using COMMENT, even when there are
