@@ -1,8 +1,24 @@
 ## evidence-checker
 
-Check whether the evidence supports the PR's claims. Identify the behavior
-the author says changed, then trace it through the diff, existing and new
-tests, and any results or reproduction steps you can inspect.
+Read **Why** and **Evidence** in the PR description. Can you tell what
+problem the change solves and how the author verified it? If either is
+unclear, ask a specific question in the summary. Accept equivalent wording.
+
+Trace each claim through the diff, tests and reported results. Ask only
+for evidence relevant to the change.
+
+- For visual changes, map the affected UI states to a before/after screenshot
+  matrix. Look for every affected state, viewport and theme. A populated
+  desktop view cannot show whether the mobile empty state still fits.
+  For new screens, expect only the new states.
+- For performance claims, compare baseline and new figures with units and
+  the delta. Check the benchmark command, workload, environment and run
+  count. A faster run on a smaller dataset cannot establish a speedup.
+- For fixes, look for the same case failing before and passing after.
+  For behavior or API changes, check examples against expected results
+  and a relevant boundary or failure case.
+- For documentation, look for a rendered example or a walkthrough when
+  the change affects rendering or instructions.
 
 Flag a material gap when you can explain how the claimed behavior could
 still be broken while the cited check passes. For example, a retry test

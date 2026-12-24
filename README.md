@@ -33,10 +33,16 @@ The review runs read-only. A separate job posts the findings as `github-actions[
 
 ### Reuse the contribution guide
 
-Copy [the template](.github/contribution.md) into a new repository as
+Copy [the guide](.github/contribution.md) into a new repository as
 `.github/CONTRIBUTING.md` and add its setup and test commands. To follow
 updates from vstack, paste this link into the repository's guide instead.
 
 ```md
 [Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
 ```
+
+Copy [the PR template](.github/pull_request_template.md) to the same path on
+your default branch to prefill **Why** and **Evidence**. The
+[evidence checker](.github/workflows/shared/evidence-checker.md) describes
+what to look for, including UI screenshot matrices and benchmark results.
+The template adds no merge requirement.
