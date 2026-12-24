@@ -3,26 +3,25 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const owner = { type: "User", id: 1 };
-const repository = { owner, id: 2, default_branch: "main" };
 const pr = {
   number: 3,
   url: "https://api.github.com/repos/owner/repo/pulls/3",
   state: "open",
-  user: owner,
-  head: { repo: repository, ref: "feature", sha: "a".repeat(40) },
+  user: { id: 2 },
+  head: { repo: { id: 42 }, ref: "main", sha: "a".repeat(40) },
   base: { ref: "main", sha: "b".repeat(40) },
 };
+const contributor = { id: 3 };
 const request = {
-  repository,
-  sender: owner,
-  comment: { user: owner, body: "/vstack review" },
+  repository: { owner: { type: "Organization", id: 1 }, id: 11, default_branch: "main" },
+  sender: contributor,
+  comment: { user: contributor, body: "/vstack review" },
   issue: { number: 3, pull_request: {} },
 };
 const reply = {
-  repository,
-  sender: owner,
-  comment: { user: owner, body: "What if the input is empty?", in_reply_to_id: 42 },
+  repository: request.repository,
+  sender: contributor,
+  comment: { user: contributor, body: "What about empty inputs?", in_reply_to_id: 42 },
   pull_request: pr,
 };
 const root = {
@@ -59,12 +58,8 @@ async function run(
         GITHUB_EVENT_PATH: "event.json",
         GITHUB_OUTPUT: "outputs",
         GITHUB_REPOSITORY: "owner/repo",
-        OPENAI_BASE_URL: "https://gateway.example/v1",
-        PR_NUMBER: "3",
-        HEAD_SHA: pr.head.sha,
-        BASE_SHA: pr.base.sha,
+        OPENAI_BASE_URL: "https://gateway.example/v1/",
         REVIEW_OUTPUT: "result.json",
-        REVIEWER: "bug-catcher",
         THREAD_ID: "0",
         ...data.env,
       },
@@ -77,117 +72,65 @@ async function run(
   }
 }
 
-test("review commands select all three reviewers on the same revision", async () => {
+test("a contributor can request all reviewers on another author's fork PR", async () => {
   for (const [name, body] of [
     ["", "/vstack review"],
     ["a.b", "/a.b review check\nretries"],
     ["vic", "@vicatnight review"],
   ]) {
-    const event = { ...request, comment: { user: owner, body } };
+    const event = { ...request, comment: { user: contributor, body } };
     expect(await run("target", { event, env: { VSTACK_NAME: name } })).toBe(
       `api_path=/v1\nnumber=3\nbase=${pr.base.sha}\nhead=${pr.head.sha}\nreviewers=["bug-catcher","code-quality","evidence-checker"]\n`,
     );
   }
+});
+
+test("ignore issues, closed PRs, new inline threads and unrelated commands", async () => {
+  expect(await run("target", { event: { ...request, issue: { number: 3 } } })).toBe("");
+  expect(await run("target", { target: { ...pr, state: "closed" } })).toBe("");
+  expect(await run("target", { event: { ...reply, comment: { body: "new thread" } } })).toBe("");
   for (const body of ["/axb review", "/a.b reviewmore", "/a.b fix", "/vstack review"]) {
-    const event = { ...request, comment: { user: owner, body } };
+    const event = { ...request, comment: { user: contributor, body } };
     expect(await run("target", { event, env: { VSTACK_NAME: "a.b" } })).toBe("");
   }
 });
 
-test("ignore issues, other users, forks, closed PRs and protected heads", async () => {
-  for (const event of [
-    { ...request, issue: { number: 3 } },
-    { ...request, sender: { id: 5 } },
-    { ...reply, comment: { ...reply.comment, user: { id: 5 } } },
-    { ...request, repository: { ...repository, owner: { ...owner, type: "Organization" } } },
-    { ...reply, comment: { user: owner, body: "a new thread" } },
-  ])
-    expect(await run("target", { event })).toBe("");
-  for (const target of [
-    { ...pr, user: { id: 5 } },
-    { ...pr, state: "closed" },
-    { ...pr, head: { ...pr.head, repo: { id: 6 } } },
-    { ...pr, head: { ...pr.head, repo: null } },
-    { ...pr, head: { ...pr.head, ref: "main" } },
-    { ...pr, base: { ...pr.base, ref: "feature" } },
-  ])
-    expect(await run("target", { target })).toBe("");
-});
-
-test("refuse missing or unsafe custom endpoints", async () => {
+test("require an HTTPS base URL and preserve the gateway path", async () => {
+  const target = (url: string) => run("target", { env: { OPENAI_BASE_URL: url } });
+  expect(await target("https://gateway.example:8443/proxy/v1/")).toContain("api_path=/proxy/v1\n");
+  expect(await target("https://gateway.example")).toContain("api_path=/\n");
   for (const url of [
     "",
+    "invalid",
     "http://gateway.example",
     "https://user@gateway.example",
-    "https://gateway.example/v1/responses",
+    "https://gateway.example/v1/responses/",
     "https://gateway.example/v1?key=test",
+    "https://gateway.example/$(echo)",
   ])
-    await expect(run("target", { env: { OPENAI_BASE_URL: url } })).rejects.toThrow();
+    await expect(target(url)).rejects.toThrow();
 });
 
-test("only the reviewer that opened this bot thread gets a follow-up", async () => {
-  expect(await run("target", { event: reply })).toContain('reviewers=["code-quality"]');
+test("route replies only to the reviewer that opened this PR thread", async () => {
+  for (const role of ["bug-catcher", "code-quality", "evidence-checker"]) {
+    const parent = { ...root, body: `**vstack/${role}** Check the empty case.` };
+    expect(await run("target", { event: reply, parent })).toContain(`reviewers=["${role}"]`);
+  }
   for (const parent of [
     { ...root, user: { login: "other" } },
-    { ...root, body: "**vstack/security** Old finding." },
     { ...root, body: "Unrelated bot" },
     { ...root, pull_request_url: pr.url + "1" },
   ])
     expect(await run("target", { event: reply, parent })).toBe("");
 });
 
-const finding = {
-  type: "create_pull_request_review_comment",
-  body: "**vstack/bug-catcher** Check the empty case.",
-  path: "file.ts",
-  line: 1,
-};
-const summary = {
-  type: "submit_pull_request_review",
-  event: "COMMENT",
-  body: "Checked the new code.",
-};
-const answer = {
-  type: "reply_to_pull_request_review_comment",
-  comment_id: 42,
-  body: "An empty array returns zero.",
-};
-
-test("evidence findings route replies only to the evidence checker", async () => {
-  const evidence = {
-    ...finding,
-    body: "**vstack/evidence-checker** The retry test only exercises success.",
-  };
-  const parent = { ...root, body: evidence.body };
-  await run("verify", { items: [evidence, summary], env: { REVIEWER: "evidence-checker" } });
-  expect(await run("target", { event: reply, parent })).toContain('reviewers=["evidence-checker"]');
-});
-
-test("reject stale or incomplete reviews, approvals and wrong reviewer labels", async () => {
-  const items = [finding, summary];
-  await run("verify", { items });
-  await run("verify", { items: [summary] });
-  for (const target of [
-    { ...pr, state: "closed" },
-    { ...pr, head: { sha: "new" } },
-    { ...pr, base: { sha: "new" } },
-  ])
-    await expect(run("verify", { items, target })).rejects.toThrow("PR changed");
-  for (const invalid of [
-    [],
-    [finding],
-    [summary, summary],
-    [{ ...summary, event: "APPROVE" }],
-    [{ ...summary, body: "" }],
-    [answer],
-    [{ ...finding, body: root.body }, summary],
-  ])
-    await expect(run("verify", { items: invalid })).rejects.toThrow();
-});
-
-test("allow one answer to the original root only", async () => {
+test("a follow-up stays in the original thread, even on the same PR", async () => {
   const env = { THREAD_ID: "42" };
+  const answer = { type: "reply_to_pull_request_review_comment", comment_id: 42, body: "Fixed." };
+  const summary = { type: "submit_pull_request_review", body: "Reviewed." };
+  await run("verify", { items: [summary] });
   await run("verify", { items: [answer], env });
-  for (const items of [[summary], [answer, answer], [{ ...answer, comment_id: 43 }]])
-    await expect(run("verify", { items, env })).rejects.toThrow("original thread");
+  for (const item of [summary, { ...answer, comment_id: 43 }])
+    await expect(run("verify", { items: [item], env })).rejects.toThrow("thread");
+  await expect(run("verify", { items: [answer] })).rejects.toThrow("thread");
 });

@@ -2,11 +2,7 @@ import { appendFileSync } from "node:fs";
 import { $ } from "bun";
 
 const env = process.env;
-const event = await Bun.file(env.GITHUB_EVENT_PATH!).json();
-const { repository, sender, comment, issue, pull_request } = event;
-const owner = repository.owner;
-if (owner.type !== "User" || sender.id !== owner.id || comment.user.id !== owner.id)
-  process.exit(0);
+const { comment, issue, pull_request } = await Bun.file(env.GITHUB_EVENT_PATH!).json();
 
 const number = issue?.pull_request ? issue.number : pull_request?.number;
 if (!Number.isSafeInteger(number)) process.exit(0);
@@ -18,7 +14,7 @@ if (issue) {
   if (!new RegExp(`^(?:@vicatnight|/${name}) review(?:\\s|$)`, "i").test(comment.body))
     process.exit(0);
 } else {
-  const id = comment.in_reply_to_id;
+  const id = comment?.in_reply_to_id;
   if (!Number.isSafeInteger(id)) process.exit(0);
   const root = await $`gh api ${pulls}/comments/${id}`.json();
   if (root.user.login !== "github-actions[bot]" || root.pull_request_url !== pull_request.url)
@@ -28,29 +24,19 @@ if (issue) {
 }
 
 const pr = await $`gh api ${pulls}/${number}`.json();
-if (
-  pr.state !== "open" ||
-  pr.user.id !== owner.id ||
-  pr.head.repo?.id !== repository.id ||
-  pr.head.ref === repository.default_branch ||
-  pr.head.ref === pr.base.ref
-)
-  process.exit(0);
+if (pr.state !== "open") process.exit(0);
 
-// Never silently fall back to the public OpenAI endpoint with a proxy key.
-const base = env.OPENAI_BASE_URL;
-if (!base) throw new Error("Set the OPENAI_BASE_URL Actions variable");
-const url = new URL(base);
-if (
-  !/^https:\/\/[a-z0-9.-]+(:[0-9]+)?(\/[a-z0-9._~-]+)*\/?$/i.test(base) ||
-  /\/responses\/?$/.test(url.pathname)
-)
-  throw new Error("Use an HTTPS base URL without credentials, query, fragment or /responses");
+// gh-aw passes the host through a shell command and routes the path separately.
+const base = env.OPENAI_BASE_URL ?? "";
+if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[a-z0-9._~/-]*)?$/i.test(base))
+  throw new Error("Set OPENAI_BASE_URL to an HTTPS base URL such as https://gateway.example/v1");
+const path = new URL(base).pathname.replace(/\/+$/, "") || "/";
+if (path.endsWith("/responses")) throw new Error("Omit /responses from OPENAI_BASE_URL");
 
 appendFileSync(
   env.GITHUB_OUTPUT!,
   [
-    `api_path=${url.pathname.replace(/\/$/, "") || "/"}`,
+    `api_path=${path}`,
     `number=${number}`,
     `base=${pr.base.sha}`,
     `head=${pr.head.sha}`,
