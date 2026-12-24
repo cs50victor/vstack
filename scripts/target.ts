@@ -2,44 +2,68 @@ import { appendFileSync } from "node:fs";
 import { $ } from "bun";
 
 const env = process.env;
-const { comment, issue, pull_request } = await Bun.file(env.GITHUB_EVENT_PATH!).json();
+const event = await Bun.file(env.GITHUB_EVENT_PATH!).json();
+const pullsApi = `repos/${env.GITHUB_REPOSITORY}/pulls`;
+const allReviewers = ["bug-catcher", "code-quality", "evidence-checker"];
 
-const number = issue?.pull_request ? issue.number : pull_request?.number;
-if (!Number.isSafeInteger(number)) process.exit(0);
-
-let reviewers = ["bug-catcher", "code-quality", "evidence-checker"];
-const pulls = `repos/${env.GITHUB_REPOSITORY}/pulls`;
-if (issue) {
-  const name = RegExp.escape(env.VSTACK_NAME || "vstack");
-  if (!new RegExp(`^(?:@vicatnight|/${name}) review(?:\\s|$)`, "i").test(comment.body))
-    process.exit(0);
-} else {
-  const id = comment?.in_reply_to_id;
-  if (!Number.isSafeInteger(id)) process.exit(0);
-  const root = await $`gh api ${pulls}/comments/${id}`.json();
-  if (root.user.login !== "github-actions[bot]" || root.pull_request_url !== pull_request.url)
-    process.exit(0);
-  reviewers = reviewers.filter((role) => root.body.startsWith(`**vstack/${role}**`));
-  if (!reviewers.length) process.exit(0);
+function isReviewCommand(body: string) {
+  const [mention, command] = body.toLowerCase().split(/\s+/, 2);
+  const name = (env.VSTACK_NAME || "vstack").toLowerCase();
+  return command === "review" && (mention === `/${name}` || mention === "@vicatnight");
 }
 
-const pr = await $`gh api ${pulls}/${number}`.json();
-if (pr.state !== "open") process.exit(0);
+async function reviewersForEvent() {
+  switch (env.GITHUB_EVENT_NAME) {
+    case "pull_request":
+    case "pull_request_target":
+      return ["opened", "reopened", "synchronize"].includes(event.action) ? allReviewers : [];
+
+    case "issue_comment":
+      if (event.action !== "created" || !event.issue?.pull_request) return [];
+      return isReviewCommand(event.comment.body) ? allReviewers : [];
+
+    case "pull_request_review_comment": {
+      const rootCommentId = event.comment.in_reply_to_id;
+      if (event.action !== "created" || !Number.isSafeInteger(rootCommentId)) return [];
+      const rootComment = await $`gh api ${pullsApi}/comments/${rootCommentId}`.json();
+      if (rootComment.user.login !== "github-actions[bot]") return [];
+      if (rootComment.pull_request_url !== event.pull_request.url) return [];
+      return allReviewers.filter((reviewer) =>
+        rootComment.body.startsWith(`**vstack/${reviewer}**`),
+      );
+    }
+
+    default:
+      return [];
+  }
+}
 
 // gh-aw passes the host through a shell command and routes the path separately.
-const base = env.OPENAI_BASE_URL ?? "";
-if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[a-z0-9._~/-]*)?$/i.test(base))
-  throw new Error("Set OPENAI_BASE_URL to an HTTPS base URL such as https://gateway.example/v1");
-const path = new URL(base).pathname.replace(/\/+$/, "") || "/";
-if (path.endsWith("/responses")) throw new Error("Omit /responses from OPENAI_BASE_URL");
+function gatewayPath(baseUrl: string) {
+  if (!/^https:\/\/[a-z0-9.-]+(:\d+)?(\/[a-z0-9._~/-]*)?$/i.test(baseUrl))
+    throw new Error("Set OPENAI_BASE_URL to an HTTPS base URL such as https://gateway.example/v1");
+  const path = new URL(baseUrl).pathname.replace(/\/+$/, "") || "/";
+  if (path.endsWith("/responses")) throw new Error("Omit /responses from OPENAI_BASE_URL");
+  return path;
+}
+
+const pullRequestNumber = event.pull_request?.number ?? event.issue?.number;
+if (!Number.isSafeInteger(pullRequestNumber)) process.exit(0);
+
+const reviewers = await reviewersForEvent();
+if (!reviewers.length) process.exit(0);
+
+// Top-level comments carry only an issue and a link to the pull request.
+const pullRequest = event.pull_request ?? (await $`gh api ${pullsApi}/${pullRequestNumber}`.json());
+if (pullRequest.state !== "open") process.exit(0);
 
 appendFileSync(
   env.GITHUB_OUTPUT!,
   [
-    `api_path=${path}`,
-    `number=${number}`,
-    `base=${pr.base.sha}`,
-    `head=${pr.head.sha}`,
+    `api_path=${gatewayPath(env.OPENAI_BASE_URL ?? "")}`,
+    `number=${pullRequest.number}`,
+    `base=${pullRequest.base.sha}`,
+    `head=${pullRequest.head.sha}`,
     `reviewers=${JSON.stringify(reviewers)}`,
     "",
   ].join("\n"),

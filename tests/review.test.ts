@@ -13,12 +13,14 @@ const pr = {
 };
 const contributor = { id: 3 };
 const request = {
+  action: "created",
   repository: { owner: { type: "Organization", id: 1 }, id: 11, default_branch: "main" },
   sender: contributor,
   comment: { user: contributor, body: "/vstack review" },
   issue: { number: 3, pull_request: {} },
 };
 const reply = {
+  action: "created",
   repository: request.repository,
   sender: contributor,
   comment: { user: contributor, body: "What about empty inputs?", in_reply_to_id: 42 },
@@ -33,6 +35,7 @@ const root = {
 async function run(
   job: "target" | "verify",
   data: {
+    eventName?: string;
     event?: unknown;
     parent?: unknown;
     target?: unknown;
@@ -55,6 +58,7 @@ async function run(
       cwd,
       env: {
         PATH: `${process.cwd()}/tests/fixtures:${process.env.PATH}`,
+        GITHUB_EVENT_NAME: data.eventName ?? "issue_comment",
         GITHUB_EVENT_PATH: "event.json",
         GITHUB_OUTPUT: "outputs",
         GITHUB_REPOSITORY: "owner/repo",
@@ -72,15 +76,41 @@ async function run(
   }
 }
 
+const allReviewers = 'reviewers=["bug-catcher","code-quality","evidence-checker"]';
+
+test("automatic reviews use the revision from the fork PR event", async () => {
+  const head = { ...pr.head, sha: "c".repeat(40) };
+  for (const action of ["opened", "reopened", "synchronize"]) {
+    const outputs = await run("target", {
+      eventName: "pull_request_target",
+      event: { action, pull_request: { ...pr, head } },
+    });
+    expect(outputs).toContain(allReviewers);
+    expect(outputs).toContain(`head=${head.sha}\n`);
+  }
+});
+
+test("unrelated events and closed PRs never start an automatic review", async () => {
+  for (const [eventName, action, state] of [
+    ["pull_request_target", "edited", "open"],
+    ["pull_request_target", "synchronize", "closed"],
+    ["pull_request_review", "submitted", "open"],
+  ]) {
+    const event = { action, pull_request: { ...pr, state } };
+    expect(await run("target", { eventName, event })).toBe("");
+  }
+});
+
 test("a contributor can request all reviewers on another author's fork PR", async () => {
   for (const [name, body] of [
     ["", "/vstack review"],
+    ["vic", "/VIC REVIEW"],
     ["a.b", "/a.b review check\nretries"],
     ["vic", "@vicatnight review"],
   ]) {
     const event = { ...request, comment: { user: contributor, body } };
     expect(await run("target", { event, env: { VSTACK_NAME: name } })).toBe(
-      `api_path=/v1\nnumber=3\nbase=${pr.base.sha}\nhead=${pr.head.sha}\nreviewers=["bug-catcher","code-quality","evidence-checker"]\n`,
+      `api_path=/v1\nnumber=3\nbase=${pr.base.sha}\nhead=${pr.head.sha}\n${allReviewers}\n`,
     );
   }
 });
@@ -88,7 +118,13 @@ test("a contributor can request all reviewers on another author's fork PR", asyn
 test("ignore issues, closed PRs, new inline threads and unrelated commands", async () => {
   expect(await run("target", { event: { ...request, issue: { number: 3 } } })).toBe("");
   expect(await run("target", { target: { ...pr, state: "closed" } })).toBe("");
-  expect(await run("target", { event: { ...reply, comment: { body: "new thread" } } })).toBe("");
+  expect(
+    await run("target", {
+      eventName: "pull_request_review_comment",
+      event: { ...reply, comment: { body: "new thread" } },
+    }),
+  ).toBe("");
+  expect(await run("target", { event: { ...request, action: "edited" } })).toBe("");
   for (const body of ["/axb review", "/a.b reviewmore", "/a.b fix", "/vstack review"]) {
     const event = { ...request, comment: { user: contributor, body } };
     expect(await run("target", { event, env: { VSTACK_NAME: "a.b" } })).toBe("");
@@ -112,16 +148,19 @@ test("require an HTTPS base URL and preserve the gateway path", async () => {
 });
 
 test("route replies only to the reviewer that opened this PR thread", async () => {
+  const routeReply = (parent: typeof root) =>
+    run("target", { eventName: "pull_request_review_comment", event: reply, parent });
+
   for (const role of ["bug-catcher", "code-quality", "evidence-checker"]) {
     const parent = { ...root, body: `**vstack/${role}** Check the empty case.` };
-    expect(await run("target", { event: reply, parent })).toContain(`reviewers=["${role}"]`);
+    expect(await routeReply(parent)).toContain(`reviewers=["${role}"]`);
   }
   for (const parent of [
     { ...root, user: { login: "other" } },
     { ...root, body: "Unrelated bot" },
     { ...root, pull_request_url: pr.url + "1" },
   ])
-    expect(await run("target", { event: reply, parent })).toBe("");
+    expect(await routeReply(parent)).toBe("");
 });
 
 test("a follow-up stays in the original thread, even on the same PR", async () => {
