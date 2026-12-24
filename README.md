@@ -28,7 +28,7 @@ the status. Both rerun all four reviewers and use tokens.
    the **secret** `OPENAI_API_KEY`. Set the **variable** `OPENAI_BASE_URL` to
    your HTTPS base URL, such as `https://gateway.example/v1`. Omit `/responses`.
    GitHub-hosted runners must be able to reach the gateway's Responses API.
-2. Copy [examples/agent.yml](examples/agent.yml) to
+2. Copy [.github/agent.yml](.github/agent.yml) to
    `.github/workflows/agent.yml` on the default branch. The example tracks
    vstack's `main`. Pin the reference to a reviewed commit for controlled updates.
 3. Open a PR or push to an open one. A newer push cancels the previous

@@ -191,7 +191,7 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
         }
       >;
     };
-  const example = await read("examples/agent.yml");
+  const example = await read(".github/agent.yml");
   const entry = await read(".github/workflows/vstack.yml");
   const compiled = await read(".github/workflows/review.lock.yml");
   const required: Record<string, string> = {};

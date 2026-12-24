@@ -9,7 +9,7 @@ finding describe? Write down the expected result before changing the workflow.
 - **A rule a tool can decide** belongs in a test, linter or workflow check.
 - **A judgment call** belongs in the [coding standards](CODING_STANDARDS.md).
   Give one example that deserves a finding and one that should pass.
-- **A change to the caller** needs an updated [example](examples/agent.yml).
+- **A change to the caller** needs an updated [example](.github/agent.yml).
   Explain what an existing repository must change, especially new permissions
   or secrets.
 
@@ -31,7 +31,7 @@ reviewer, an inline reply selects one and a closed PR selects none.
 ```sh
 bun test
 gh aw compile review
-gh aw lint .github/workflows/review.md .github/workflows/*.yml examples/agent.yml
+gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
 ```
 
 For a reviewer prompt, try the same two diffs before and after the edit.
