@@ -11,25 +11,29 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-
       - uses: oven-sh/setup-bun@v2.2.0
       - run: bun test
       - run: python3 -m unittest discover -s tests -v
-
-      - name: Check workflow syntax
+      - name: Install gh-aw
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download v1.7.12 --repo rhysd/actionlint --pattern actionlint_1.7.12_linux_amd64.tar.gz --dir "$RUNNER_TEMP"
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" | sha256sum -c -
-          tar -C "$RUNNER_TEMP" -xzf "$RUNNER_TEMP/actionlint_1.7.12_linux_amd64.tar.gz" actionlint
-          # GitHub exposes these two job fields before actionlint recognizes them.
-          "$RUNNER_TEMP/actionlint" -ignore 'property "workflow_(sha|repository)" is not defined' .github/workflows/*.yml examples/*.yml
+          gh release download v1.4.8 -R github/gh-aw -p linux-amd64 -O "$RUNNER_TEMP/gh-aw"
+          echo "706ecc3eb412d19e0fa4059c87bf8e18c945e61d1e599792697e76886a567826  $RUNNER_TEMP/gh-aw" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/gh-aw"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Verify the generated workflow and lint the caller
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh-aw compile review
+          git diff --exit-code -- .github/workflows/review.lock.yml
+          gh-aw lint .github/workflows/review.md .github/workflows/*.yml examples/agent.yml
 
   smoke:
     if: github.event_name == 'push' && github.actor == github.repository_owner
