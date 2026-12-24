@@ -22,11 +22,13 @@ before asking about anything that depends on them. See [Grilling](docs/skills.md
 Keep each PR small enough to review and revert independently. For a bug,
 reproduce it first, make the smallest fix, then run the relevant suite.
 
-On `main`, use Python 3.11 or newer and Git. For command changes, test the
-default `/vstack review` and a custom `VSTACK_NAME`. Exercise both an eligible
-PR and a request that should be skipped, such as a fork.
+Use Bun for the new reviewer routing scripts and Python 3.11 or newer
+for the existing runner. For command changes, test the default
+`/vstack review` and a custom `VSTACK_NAME`. Check that the router accepts
+a contributor's fork PR and skips a closed PR.
 
 ```sh
+bun test
 python3 -m unittest discover -s tests -v
 ```
 

@@ -21,13 +21,12 @@ read-only. The PR author or their coding agent owns the fix.
 >
 > A review started on commit A. The author pushed B
 > before publication. Labeling the result with the latest branch SHA makes
-> an old finding look current. Carry the reviewed SHA through publication
-> and check it against the current head before posting.
+> an old finding look current. Attach the review to commit A.
 
 ## Keep the caller small
 
-The caller chooses when to request a review. Keep shared decisions about
-review eligibility, interpretation of results and publication in vstack.
+The caller chooses when to request a review and who can trigger one.
+Keep command parsing, reviewer routing and publication in vstack.
 Treat input names, defaults, required permissions, secrets and check outcomes
 as part of the public interface. A new required secret breaks every caller
 that has yet to configure it.
@@ -42,8 +41,8 @@ arguments, keep the call direct.
 - Distinguish a completed review with no findings from a skipped review,
   an unreadable diff and a failed publication. Only the first establishes
   that the reviewer found nothing.
-- Keep the reviewer read-only. Only the publisher may post a PR comment,
-  and only after checking the reviewed revision.
+- Keep the reviewer read-only. The publisher posts findings on the reviewed
+  revision and sends replies to the original thread.
 - Treat PR text, patches and logs as data. Keep credentials out of prompts,
   comments and test fixtures. Review jobs need no permission to push code.
 
@@ -51,9 +50,8 @@ arguments, keep the call direct.
 
 Exercise the same event or command a caller uses. Assert the observable
 result, such as whether a review ran, which revision it covered and what
-GitHub received. A test that searches YAML for the word `fork` can pass
-even when the condition is reversed. Send a fork event through the condition
-and verify that no privileged review starts.
+GitHub received. Send a fork PR through the router and check which reviewers
+it selects. Never run code from a fork with access to review credentials.
 
 When substituting a GitHub response, include the failure the change must
 handle. A fake that always returns a comment ID cannot demonstrate what

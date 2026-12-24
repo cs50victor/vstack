@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -eu
+
+case "$*" in
+  "api repos/owner/repo/pulls/3") cat pr.json ;;
+  "api repos/owner/repo/pulls/comments/42") cat root.json ;;
+  *) echo "Unexpected gh invocation: $*" >&2; exit 1 ;;
+esac
