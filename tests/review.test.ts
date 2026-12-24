@@ -181,6 +181,7 @@ test("a follow-up stays in the original thread, even on the same PR", async () =
 test("caller grants the compiled jobs' permissions while Codex stays read-only", async () => {
   const read = async (file: string) =>
     Bun.YAML.parse(await Bun.file(file).text()) as {
+      on: Record<string, unknown>;
       jobs: Record<
         string,
         { permissions?: Record<string, string>; secrets?: Record<string, string> }
@@ -195,12 +196,15 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
       if (level === "write" || !required[scope]) required[scope] = level;
   }
   expect(required.contents).toBe("read");
+  expect(example.on.schedule).toBeUndefined();
+  expect(example.on.workflow_dispatch).toBeUndefined();
   expect(Object.values(compiled.jobs.agent.permissions!)).not.toContain("write");
   expect(entry.jobs.review.permissions).toEqual(required);
+  expect(compiled.jobs.flag_findings.permissions).toEqual(entry.jobs.findings.permissions);
   expect(entry.jobs.findings.permissions).toEqual({
     contents: "read", "pull-requests": "read", statuses: "write",
   });
-  expect(example.jobs.review.permissions).toEqual({ ...required, statuses: "write" });
+  expect(example.jobs.review.permissions).toEqual(required);
   for (const caller of [example, entry]) {
     expect(caller.jobs.review.secrets?.OPENAI_API_KEY).toBe("${{ secrets.OPENAI_API_KEY }}");
   }
@@ -224,14 +228,12 @@ function checkFindings(
   previous?: { state: string; description: string },
   env: Record<string, string> = {},
 ) {
-  const commit = { oid: pr.head.sha, status: previous ? { context: previous } : null };
+  const object = { status: previous ? { context: previous } : null };
   const pages = threadPages.map((nodes) => {
-    const pullRequest = {
-      state: "OPEN", commits: { nodes: [{ commit }] }, reviewThreads: { nodes },
-    };
-    return { data: { repository: { pullRequest } } };
+    const pullRequest = { state: "OPEN", reviewThreads: { nodes } };
+    return { data: { repository: { object, pullRequest } } };
   });
-  return run("findings", { pages, env });
+  return run("findings", { pages, env: { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha, ...env } });
 }
 
 test("only unresolved vstack roots count, even across pages and commits", async () => {
@@ -242,7 +244,7 @@ test("only unresolved vstack roots count, even across pages and commits", async 
     thread("Unrelated comment"),
     thread(root.body, githubActions, true),
   ];
-  const completed = { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha };
+  const completed = { REVIEWS_COMPLETE: "true" };
   expect(await checkFindings([ignored], undefined, completed)).toContain("state=success");
 
   const finding = thread("**vstack/pr-reviewability** Split this change.");
@@ -253,15 +255,21 @@ test("only unresolved vstack roots count, even across pages and commits", async 
   expect(failure).toContain("1 unresolved vstack finding");
 });
 
-test("refresh resolves and reopens the same status without certifying unrelated PRs", async () => {
+test("a reviewer can fail early, but only the completed review can turn the status green", async () => {
   const failed = { state: "FAILURE", description: "1 unresolved vstack finding" };
   const passed = { state: "SUCCESS", description: "0 unresolved vstack findings" };
   const open = thread(root.body);
   const resolved = { ...open, isResolved: true };
+  const completed = { REVIEWS_COMPLETE: "true" };
+  expect(await checkFindings([[open]])).toContain("state=failure");
   expect(await checkFindings([[open]], failed)).toBe("");
   expect(await checkFindings([[open, open]], failed)).toContain("2 unresolved");
-  expect(await checkFindings([[resolved]], failed)).toContain("state=success");
+  expect(await checkFindings([[resolved]], failed)).toBe("");
+  expect(await checkFindings([[resolved]], failed, completed)).toContain("state=success");
+  expect(await checkFindings([[resolved, open]], undefined, completed)).toContain("state=failure");
   expect(await checkFindings([[open]], passed)).toContain("state=failure");
   expect(await checkFindings([[]])).toBe("");
-  expect(await checkFindings([[]], undefined, { PR_NUMBER: "3", REVIEWED_HEAD: pr.base.sha })).toBe("");
+  const reviewedHead = "c".repeat(40);
+  const failure = await checkFindings([[open]], undefined, { REVIEWED_HEAD: reviewedHead });
+  expect(failure).toContain(`statuses/${reviewedHead}`);
 });

@@ -1,18 +1,18 @@
 import { $ } from "bun";
 import { reviewerFromBody } from "./reviewers";
 
-const { GITHUB_REPOSITORY, PR_NUMBER, REVIEWED_HEAD } = process.env;
+const { GITHUB_REPOSITORY, PR_NUMBER, REVIEWED_HEAD, REVIEWS_COMPLETE } = process.env;
 const [owner, repo] = GITHUB_REPOSITORY!.split("/");
 const context = "vstack / findings";
 
 const query = `
-  query($owner: String!, $repo: String!, $number: Int!, $context: String!, $endCursor: String) {
+  query($owner: String!, $repo: String!, $number: Int!, $head: GitObjectID!, $context: String!, $endCursor: String) {
     repository(owner: $owner, name: $repo) {
+      object(oid: $head) {
+        ... on Commit { status { context(name: $context) { state description } } }
+      }
       pullRequest(number: $number) {
         state
-        commits(last: 1) {
-          nodes { commit { oid status { context(name: $context) { state description } } } }
-        }
         reviewThreads(first: 100, after: $endCursor) {
           pageInfo { hasNextPage endCursor }
           nodes {
@@ -40,39 +40,32 @@ function isOpenFinding(thread: ReviewThread): boolean {
   );
 }
 
-async function refreshFindings(number: string) {
+async function refreshFindings(number: string, head: string) {
   const pages = await $`gh api graphql --paginate --slurp \
     -f query=${query} -f owner=${owner} -f repo=${repo} \
-    -F number=${number} -f context=${context}`.json();
-  const pullRequest = pages[0].data.repository.pullRequest;
-  if (pullRequest.state !== "OPEN") return;
+    -F number=${number} -f head=${head} -f context=${context}`.json();
+  const repository = pages[0].data.repository;
+  if (repository.pullRequest.state !== "OPEN") return;
 
-  const { oid, status } = pullRequest.commits.nodes[0].commit;
-  const previous = status?.context;
+  const previous = repository.object?.status?.context;
   let count = 0;
   for (const page of pages) {
     const threads: ReviewThread[] = page.data.repository.pullRequest.reviewThreads.nodes;
     count += threads.filter(isOpenFinding).length;
   }
 
-  // A scheduled scan must never certify an unreviewed commit just because it has no threads.
-  if (!count && !previous && oid !== REVIEWED_HEAD) return;
+  // Individual reviewers can flag findings. Only the final job can clear them.
+  if (!count && REVIEWS_COMPLETE !== "true") return;
 
   const state = count ? "failure" : "success";
   const description = `${count} unresolved vstack finding${count === 1 ? "" : "s"}`;
   if (previous?.state === state.toUpperCase() && previous.description === description) return;
 
-  console.log(`PR #${number} at ${oid}: ${description}`);
+  console.log(`PR #${number} at ${head}: ${description}`);
   const filesUrl = `https://github.com/${GITHUB_REPOSITORY}/pull/${number}/files`;
-  await $`gh api repos/${GITHUB_REPOSITORY}/statuses/${oid} --silent \
+  await $`gh api repos/${GITHUB_REPOSITORY}/statuses/${head} --silent \
     -f state=${state} -f context=${context} -f description=${description} -f target_url=${filesUrl}`;
 }
 
-if (PR_NUMBER) {
-  await refreshFindings(PR_NUMBER);
-} else {
-  const openPulls = $`gh api --paginate repos/${GITHUB_REPOSITORY}/pulls?per_page=100 --jq '.[].number'`;
-  for await (const number of openPulls.lines()) {
-    if (number) await refreshFindings(number);
-  }
-}
+if (!PR_NUMBER || !REVIEWED_HEAD) throw new Error("Missing PR number or reviewed commit");
+await refreshFindings(PR_NUMBER, REVIEWED_HEAD);

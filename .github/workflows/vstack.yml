@@ -66,6 +66,7 @@ jobs:
       id-token: write
       issues: write
       pull-requests: write
+      statuses: write
     uses: ./.github/workflows/review.lock.yml
     with:
       api_path: ${{ needs.target.outputs.api_path }}
@@ -80,11 +81,7 @@ jobs:
 
   findings:
     needs: [target, review]
-    if: >-
-      !cancelled() && (
-        github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
-        (needs.target.outputs.number != '' && !github.event.comment.in_reply_to_id)
-      )
+    if: ${{ !github.event.comment.in_reply_to_id }}
     runs-on: ubuntu-slim
     permissions:
       contents: read
@@ -93,9 +90,10 @@ jobs:
     steps:
       - *checkout-vstack
       - *setup-bun
-      - name: Update the findings status on the PR head
+      - name: Finalize the findings status after all reviewers finish
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ needs.target.outputs.number }}
-          REVIEWED_HEAD: ${{ needs.review.result == 'success' && needs.target.outputs.head || '' }}
+          REVIEWED_HEAD: ${{ needs.target.outputs.head }}
+          REVIEWS_COMPLETE: "true"
         run: bun scripts/findings.ts

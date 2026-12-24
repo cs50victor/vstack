@@ -5,7 +5,6 @@ case "$*" in
   "api repos/owner/repo/pulls/3") cat pr.json ;;
   "api repos/owner/repo/pulls/comments/42") cat root.json ;;
   "api graphql --paginate --slurp "*) cat pages.json ;;
-  "api --paginate repos/owner/repo/pulls"*) echo 3 ;;
   "api repos/owner/repo/statuses/"*) printf '%s\n' "$@" >> outputs ;;
   *) echo "Unexpected gh invocation: $*" >&2; exit 1 ;;
 esac

@@ -83,22 +83,43 @@ safe-outputs:
     max: 1
     target: ${{ inputs.number }}
   steps:
-    # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
-    - uses: actions/checkout@v7.0.1
+    - &checkout-vstack
+      # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
+      uses: actions/checkout@v7.0.1
       with:
         repository: ${{ job.workflow_repository }}
         ref: ${{ job.workflow_sha }}
         path: vstack
         sparse-checkout: scripts
         persist-credentials: false
-    # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
-    - uses: oven-sh/setup-bun@v2.2.0
+    - &setup-bun
+      # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
+      uses: oven-sh/setup-bun@v2.2.0
     - name: Check reviewer labels and reply threads
       env:
         REVIEW_OUTPUT: ${{ steps.setup-agent-output-env.outputs.GH_AW_AGENT_OUTPUT }}
         THREAD_ID: ${{ inputs.thread }}
         REVIEWER: ${{ inputs.reviewer }}
       run: bun vstack/scripts/verify.ts
+jobs:
+  flag_findings:
+    needs: [detection, safe_outputs]
+    if: inputs.thread == '0'
+    runs-on: ubuntu-slim
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    # gh-aw: ignore[action-pin] -- The compiler pins both shared actions in review.lock.yml.
+    steps:
+      - *checkout-vstack
+      - *setup-bun
+      - name: Flag open findings without waiting for other reviewers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.number }}
+          REVIEWED_HEAD: ${{ inputs.head }}
+        run: bun vstack/scripts/findings.ts
 ---
 
 ## Assignment

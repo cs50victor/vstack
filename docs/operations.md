@@ -16,9 +16,9 @@ For a pre-merge test, point the caller at the PR's commit SHA.
 - Keep both comment triggers for commands and inline replies. Add
   `pull_request_target` for automatic reviews on open, reopen and push.
   GitHub sends one update for a push that includes several commits.
-- Even if you track `main`, update the caller on your default branch with
-  `statuses: write`, `schedule` and `workflow_dispatch`. Only the findings
-  job gets permission to write commit statuses.
+- Add `statuses: write` to the caller's review job, even if you track
+  `main`. Only the findings jobs use this permission. Remove any scheduled
+  refresh and manual dispatch triggers from earlier versions.
 - Remove the old owner check to accept requests from all contributors.
   To restrict usage, add a condition to the caller's review job.
 
@@ -45,8 +45,10 @@ Review the reference before giving it secrets or OIDC access.
 
 ## Keeping the findings status current
 
-The findings job reads GitHub review threads and sets `vstack / findings`
-on the PR head commit. A thread counts when its first comment comes from
+After each reviewer publishes, a job reads the PR's threads and can set
+`vstack / findings` to failure on the reviewed commit. Once all four
+reviewers finish successfully, a final job checks again and sets success
+only if no vstack findings remain. A thread counts when its first comment comes from
 `github-actions[bot]` and starts with a known reviewer label such as
 `**vstack/bug-catcher**`. A reply cannot change who owns a thread.
 The job can succeed while the status is red. To block merging, require
@@ -55,10 +57,10 @@ The job can succeed while the status is red. To block merging, require
 GitHub sends a [webhook](https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request_review_thread)
 for resolution and reopening. It has no corresponding
 [Actions trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
-The example schedules a refresh every five minutes, even when no PRs are
-open. GitHub can delay scheduled runs. These runs use Actions minutes
-but no model tokens. Adjust the schedule for your budget or use
-**Actions → vstack → Run workflow** to refresh all open PRs on demand.
+vstack does not poll. After resolving or reopening a thread, push a change
+or post `/vstack review` on the PR. Either starts a full review and uses
+model tokens. Replying inline only runs the original reviewer and leaves
+the status unchanged.
 
 ## Troubleshooting
 

@@ -11,14 +11,15 @@ Reply to a finding to ask that reviewer a follow-up question.
 
 ## What fails CI
 
-`vstack / findings` fails while any inline finding from the four reviewers
-remains unresolved, even if a push made the line outdated. Resolve the last
-thread to turn the check green. Reopening one turns it red again. Summaries,
-replies and other reviewers' comments don't count.
+After each reviewer publishes, vstack checks for unresolved inline findings
+and can turn `vstack / findings` red without waiting for the other reviewers.
+Only a completed review with no open vstack threads can turn it green.
+Outdated threads still count. Summaries, replies and other reviewers'
+comments don't.
 
-The status updates after reviews and on a five-minute schedule. To refresh
-it sooner, use **Actions → vstack → Run workflow** on the default branch.
-Both scheduled and manual refreshes skip Codex.
+Resolving or reopening a thread alone leaves the status unchanged. Push a
+commit or post `/vstack review` as a top-level PR comment to run all four
+reviewers again.
 
 ## Install in a repository
 
