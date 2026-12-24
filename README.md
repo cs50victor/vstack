@@ -1,7 +1,8 @@
 # vstack
 
 Four Codex reviewers run in parallel when a pull request opens, reopens or
-gets a new push. Each can leave up to five inline findings and one summary.
+gets a new push. Each can leave up to five inline findings. The reviewability
+agent stays silent when it finds nothing new. The other three also post a summary.
 Reply to a finding to ask that reviewer a follow-up question.
 
 - [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.

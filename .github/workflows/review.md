@@ -147,6 +147,9 @@ Check existing threads first. Do not duplicate an open finding or resolve it.
 Start each inline body with the literal Markdown prefix
 `**vstack/${{ inputs.reviewer }}**` followed by a space.
 Use create_pull_request_review_comment on at most five changed right-side lines.
-Finish with one submit_pull_request_review using COMMENT, even when there are
-no findings. Identify your role and the reviewed revision in the summary.
-If you cannot review the diff, report incomplete instead of a clean review.
+
+If you cannot review the diff, call report_incomplete and stop.
+For pr-reviewability, post only actionable inline findings. Skip the summary
+and verdict. If there are no new findings, call noop with a brief reason.
+For the other reviewers, finish with one submit_pull_request_review using
+COMMENT. Identify your role and the reviewed revision in the summary.
