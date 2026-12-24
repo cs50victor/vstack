@@ -3,13 +3,11 @@
 ## How to use vstack
 
 1. Copy vstack’s [.agents/](.agents/) into your repository root. Keep any existing skills.
-2. Run the commands in [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md) with your `OWNER/REPO`
-   to enable squash-only merges and automatic branch deletion.
-3. In **Settings → Secrets and variables → Actions**, add these two values.
+2. In **Settings → Secrets and variables → Actions**, add these two values.
    - **Secret** `OPENAI_API_KEY` with your gateway key.
    - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as
      `https://gateway.example/v1`. Leave off `/responses`.
-4. Copy these three files from vstack into your repository.
+3. Copy these files from vstack. Merge with existing files to preserve local rules.
 
    | From vstack | To your repository |
    | --- | --- |
@@ -17,8 +15,12 @@
    | [.github/contribution.md](.github/contribution.md) | `.github/CONTRIBUTING.md` |
    | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
 
-5. Add your setup and test commands to the contribution guide. Merge the files into your default branch.
-6. Open a new PR and check **Actions → vstack**. Comment `/vstack review` to run it again.
+4. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
+   in your repository. Include the copied files, dev tools, hooks and CI in
+   the setup PR.
+5. Merge the setup PR. Open another PR and verify **Actions → vstack**.
+6. Finish branch protection by requiring the passing `vstack / findings`
+   status. Comment `/vstack review` to rerun reviews.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
 for controlled updates.

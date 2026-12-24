@@ -1,10 +1,43 @@
-# Set up GitHub pull requests
+# Set up a repository
 
-Use the repository the user named, or the current checkout if unambiguous.
-Replace `OWNER/REPO` in both commands with its full GitHub name.
+Target the named repository or the current checkout if unambiguous.
+Confirm the GitHub remote and default branch. Preserve existing work and
+stricter policies. Put file changes on a setup branch.
 
-Allow squash merges only, use GitHub’s default squash message and
-automatically delete head branches after merge. Leave other settings unchanged.
+## 1. Detect the stack
+
+Inspect source, manifests, lockfiles, workspaces, tool versions, scripts,
+hooks and CI. Identify each maintained language and framework. Exclude
+generated and vendored code. Reuse the project's package managers and tools.
+Compare actively maintained tools against current upstream recommendations.
+Fill gaps without duplicating checks.
+
+## 2. Configure development tools
+
+- Install and pin compatible dev dependencies. Commit configs and lockfiles.
+- Configure formatting, strict type checking, linting, dead code, unused
+  dependencies, duplication and complexity checks where applicable.
+- Configure test runners, coverage reports and integration tests at
+  external boundaries. Avoid arbitrary coverage thresholds.
+- For existing debt, baseline current violations and fail on regressions.
+  Preserve full checks on clean code. Keep unrelated cleanup out of setup.
+- Install a fast pre-commit hook for staged files. Provide one command for
+  all checks. Document setup, hooks and that command in the contribution guide.
+
+## 3. Verify CI
+
+Run the same check command in a clean checkout and on every PR. Include
+tests and applicable builds. Keep PR code in unprivileged CI, separate
+from vstack's credentialed review workflow.
+
+Verify a deliberate violation fails locally, remove it and rerun.
+Open a setup PR with the results and any gaps. Confirm CI passes.
+Promote recurring review findings to automated checks when reliable.
+
+## 4. Configure GitHub
+
+Replace `OWNER/REPO` with the verified repository. Enable squash-only
+merges, GitHub's default squash message and automatic head branch deletion.
 
 ```sh
 gh api --method PATCH repos/OWNER/REPO --silent \
@@ -21,3 +54,10 @@ gh api repos/OWNER/REPO --jq '{
   squash_merge_commit_title, squash_merge_commit_message, delete_branch_on_merge
 }'
 ```
+
+Protect the default branch against direct pushes. Require PRs and passing
+CI. Require `vstack / findings` once the caller is on the default branch
+and the status has passed on a new PR. Use observed check names that run on every PR.
+
+Verify effective rules and report pending checks, missing permissions
+or plan restrictions. Leave unrelated settings unchanged.
