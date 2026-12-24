@@ -52,7 +52,7 @@ read access and cannot change code, approve or merge.
 
 ## Contributing
 
-[Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md) · [Matt Pocock’s skills](docs/skills.md)
+[Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md)
 
 ### Reuse the contribution guide
 
