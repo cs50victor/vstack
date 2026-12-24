@@ -1,45 +1,62 @@
 # vstack operations
 
-## Gateway settings
-
-The [caller](../examples/agent.yml) uses the gateway credentials in the target repository. Your local Codex sign-in stays on your computer. Set the optional `VSTACK_MODEL` variable to select a model your gateway serves.
-
-Use a URL-safe `OTEL_CLIENT_TOKEN`. Keep the LangWatch ingestion key on the gateway. Codex appends `/v1/logs` and `/v1/traces` to `VSTACK_TELEMETRY_URL`.
-
 ## Upgrading the caller
 
-Replace the previous caller with [examples/agent.yml](../examples/agent.yml).
-Remove the `workflow_run` trigger, the `publish-changes` input and the
-`VSTACK_TOKEN` secret mapping. GitHub rejects callers that pass undeclared
-inputs or secrets. The built-in GitHub token is enough to post the review.
+Replace the old workflow with [examples/agent.yml](../examples/agent.yml).
+Use a vstack revision that includes both `vstack.yml` and `review.lock.yml`.
+For a pre-merge test, point the caller at the PR's commit SHA.
 
-The updated caller reads the repository variable `VSTACK_NAME`. Set it to
-`vic` to keep using `/vic review`. An unset or empty value selects `/vstack review`.
+- Store your gateway key as `OPENAI_API_KEY` in the calling repository. The
+  previous `PROXY_API_KEY` mapping is no longer accepted.
+- Replace `VSTACK_RESPONSES_URL` with `OPENAI_BASE_URL`. Remove the final
+  `/responses` from the URL. The gateway must serve the Responses API and
+  accept connections from GitHub-hosted runners.
+- Remove the old `with` block and telemetry secret mapping. To keep a custom
+  command or model, set `VSTACK_NAME` or `VSTACK_MODEL` in Actions variables.
+- Keep both comment triggers for commands and inline replies. Add
+  `pull_request_target` for automatic reviews on open, reopen and push.
+  GitHub sends one update for a push that includes several commits.
+- Remove the old owner check to accept requests from all contributors.
+  To restrict usage, add a condition to the caller's review job.
 
-## Skipped and failed reviews
+## What runs
 
-Use your configured review command in a new top-level comment on your own open PR. The workflow
-skips edited comments, reruns, issues, forks, other authors and PRs whose head
-is the default or base branch. If the PR head changes during review, request
-a fresh review on the new revision.
+The [entry workflow](../.github/workflows/vstack.yml) selects all reviewers
+for a PR update or review command. A newer update cancels the previous
+automatic run on that PR. Comments run independently. Only the reviewer
+identified by the original inline comment's bot account and label answers
+a reply. Each invocation starts a fresh session.
 
-Diffs over 100,000 characters fail before Codex starts. Split the PR into
-smaller changes. The review artifact contains only `reply.md` and expires
-after one day.
+For fork reviews, `pull_request_target` runs with the base repository's
+credentials. gh-aw reads configuration from the base repository. vstack
+loads its scripts from the reusable workflow revision. Never check out or
+execute the contributor’s branch in this privileged workflow.
+Codex reads the PR through GitHub tools with shell and editing disabled. The publisher can submit comment-only reviews on
+the reviewed commit and reply in the original thread.
 
-## Traces and privacy
+The caller grants the permissions requested by the generated jobs. The agent
+can read contents, issues and PRs. Setup and reporting request Actions read
+access and OIDC tokens. Reporting requests issue and PR write access, and the
+publisher requests PR write access. No job requests contents write access.
+Review the reference before giving it secrets or OIDC access.
 
-Search for `github.repository`, `github.run_id`, `github.issue_number`, or `git.commit` in the `github` environment. In LangWatch, check **Terminal** for commands missing from **Conversation**. Tool results are capped at 65,536 bytes. If export fails, check the Actions artifact for the reply.
+## Troubleshooting
 
-Prompts, diffs, tool results, and replies can reach the configured services. Anyone with Actions read access may see logs and artifacts. Keep secrets out of prompts and CI output.
+Check **Actions → vstack**. An ignored command, a skipped agent, a failed
+detection step or a missing publication is not a clean review. Check the
+agent, detection and safe outputs jobs for each reviewer. Issues, closed
+PRs, edited comments, reruns and unrelated threads skip review. A missing
+base URL stops the request before inference.
 
-## Workflow safety
+Both review and threat detection can consume model tokens through the gateway.
+The prompt, repository contents, PR discussion and responses can reach that
+service. Keep credentials out of comments and repository files.
 
-Keep the owner and repository checks on `issue_comment`. The reviewer has
-read-only access to the code and PR. A separate job downloads the review
-from the same run, checks the current head and posts a comment using
-`pull-requests: write`. Neither job needs code write access.
+## Optional telemetry
 
-## Development
-
-Run `python3 -m unittest discover -s tests -v` with Python 3.11+ and Git. CI checks workflow syntax and tests the Codex Action against a local Responses and telemetry fixture with dummy credentials on owner pushes to main.
+To export gh-aw telemetry, set the caller's `GH_AW_DEFAULT_OTLP_ENDPOINT`
+variable to the collector's base URL. For authenticated export, store the
+collector headers in the `GH_AW_DEFAULT_OTLP_HEADERS` secret as comma-separated
+`key=value` pairs. Use a separate collector credential. This replaces the old
+Codex-specific log and trace configuration. The events and attributes differ.
+See [gh-aw OpenTelemetry](https://github.github.com/gh-aw/reference/open-telemetry/).
