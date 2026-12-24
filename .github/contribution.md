@@ -1,8 +1,5 @@
 # Contributing
 
-<!-- If you copy this guide, add your setup and test commands here.
-     Link to any project-specific coding standards and example pull requests. -->
-
 ## Before you start
 
 Describe the behavior you want to change and give one example of the

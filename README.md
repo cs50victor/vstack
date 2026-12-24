@@ -34,8 +34,10 @@ The review runs read-only. A separate job posts the findings as `github-actions[
 ### Reuse the contribution guide
 
 Copy [the guide](.github/contribution.md) into a new repository as
-`.github/CONTRIBUTING.md` and add its setup and test commands. To follow
-updates from vstack, paste this link into the repository's guide instead.
+`.github/CONTRIBUTING.md`. Add your project's setup and test commands,
+then link to its coding standards and example pull requests.
+
+To follow updates from vstack, paste this link into your guide instead.
 
 ```md
 [Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
