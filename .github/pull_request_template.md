@@ -36,6 +36,7 @@ For docs, link the rendered page or show the result of following the instruction
 Check only what you verified.
 -->
 
+checks
 - [ ] Traced affected callers and dependencies end to end.
 - [ ] Checked existing implementations and available libraries.
 - [ ] Verified claims against actual behavior.
