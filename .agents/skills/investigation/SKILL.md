@@ -1,6 +1,6 @@
 ---
 name: investigation
-description: Investigate every task before implementation, including small edits. Test assumptions and verify the outcome end to end.
+description: Investigate every task, including small edits and human or automated PR feedback. Verify claims end to end before editing or replying.
 ---
 
 1. Define the question. Separate known facts, unknowns and the decision
@@ -24,3 +24,15 @@ description: Investigate every task before implementation, including small edits
 Distinguish observations from inferences. Identify the evidence behind each
 conclusion. Exhaust available checks before reporting a blocker. Explain
 what it prevents you from concluding.
+
+## Review feedback
+
+Read the full thread. Compare the original diff with the current revision.
+Verify the diagnosis and proposed remedy independently.
+
+- **Valid:** Make the smallest correct fix, retest and cite the commit and result.
+- **Already fixed or incorrect:** Cite the revision or counterexample.
+  Verify attribution before crediting a fix.
+- **Unresolved:** Identify missing evidence or clarify intent before editing.
+
+Reply in the original thread only when authorized.
