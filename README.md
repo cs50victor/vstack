@@ -3,10 +3,8 @@
 ## How to use vstack
 
 1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
-   directory into your repository root. Merge any existing contribution rules.
-
-   If you already have `.github/CONTRIBUTING.md`, GitHub shows it first.
-   Merge its rules into the root guide and replace the old content with
+   directory into your repository root. Merge local rules into the root guide.
+   GitHub prioritizes `.github/CONTRIBUTING.md`. If present, point it to
    `[Contributing](../CONTRIBUTING.md)`.
 
 2. Copy [.agents/](.agents/) into the same root. Keep existing skills.
@@ -35,25 +33,6 @@ Any contributor can request a review. Restrict access with `jobs.review.if`. Rem
 `pull_request_target` for manual reviews only. Fork reviews use base repository
 credentials. Keep fork code out of this privileged workflow. Review and threat
 detection can send code, prompts and discussion to your gateway and incur charges.
-
-<details>
-<summary>Upgrading an existing caller</summary>
-
-- Update `.github/pull_request_template.md`. If you copied vstack’s old
-  `.agents/skills/pr/`, move any local rules into the template and remove that skill.
-- Update `.agents/skills/investigation/`. If you installed vstack’s
-  `handling-review` skill, migrate local edits and references to `investigation`
-  before removing the old skill.
-- Update `CONTRIBUTING.md` and `contributing/` together. Preserve local rules.
-- Replace the old workflow with the example, including both comment triggers
-  and `statuses: write`. Drop the old inputs, telemetry mapping, schedule and
-  manual dispatch.
-- Rename `PROXY_API_KEY` to `OPENAI_API_KEY` and `VSTACK_RESPONSES_URL` to
-  `OPENAI_BASE_URL`. Strip the trailing `/responses`.
-- To test before merging, replace `@main` with a reviewed PR commit SHA
-  containing both [vstack.yml](.github/workflows/vstack.yml) and [review.lock.yml](.github/workflows/review.lock.yml).
-
-</details>
 
 ## What gets reviewed
 
@@ -111,7 +90,7 @@ Define the observable outcome for callers. Resolve open decisions through
 [grilling](.agents/skills/grilling/SKILL.md).
 
 For caller changes, update the [template](.github/agent.yml) and document
-migration steps, permissions and secrets. Explain rollback limits in the
+required permissions and secrets. Explain rollback limits in the
 [PR description](.github/pull_request_template.md). Published comments survive a revert.
 
 ### Verify vstack
