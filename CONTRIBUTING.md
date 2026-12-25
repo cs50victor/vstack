@@ -8,7 +8,8 @@ Keep each PR focused. Ship dependent tests, docs, migrations and generated
 files together. Split independent work that complicates verification or rollback.
 
 Test through public interfaces. Review the full diff and run project checks.
-Every PR requires direct, reproducible evidence.
+Use the [PR template](.github/pull_request_template.md) even when drafting
+with the CLI. Every PR requires direct, reproducible evidence.
 
 ## Working with agents
 

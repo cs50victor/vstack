@@ -1,13 +1,10 @@
 # Pull requests
 
-Use one lowercase type and an imperative summary.
+Keep changes together when they must ship or roll back together. For stacked
+PRs, state the merge order and how to verify each step.
 
-`<feat | fix | refactor | perf | doc | docs | test | chore | build | ci | style | revert>: <summary>`
-
-Use these two headings even if tools suggest others.
-
-- `## Why:` Problem, impact and rationale. State what depends on configuration. For material risks, explain recovery and irreversible effects.
-- `## Evidence:` Include the [required evidence](evidence.md) for every change.
+Use the [PR template](../.github/pull_request_template.md) for the title
+and body. Include the [required evidence](evidence.md) for every change.
 
 Verify every review comment against the current revision. Reply in the
 original thread with the verified fix or counterevidence.
