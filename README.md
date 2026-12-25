@@ -9,8 +9,7 @@
    Merge its rules into the root guide and replace the old content with
    `[Contributing](../CONTRIBUTING.md)`.
 
-2. Copy [AGENTS.md](AGENTS.md) and [.agents/](.agents/) into the same root.
-   Merge with existing files to preserve local instructions and skills.
+2. Copy [.agents/](.agents/) into the same root. Keep existing skills.
 3. In **Settings → Secrets and variables → Actions**, add these two values.
    - **Secret** `OPENAI_API_KEY` with your gateway key.
    - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as

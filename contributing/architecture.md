@@ -9,3 +9,7 @@ callers it shields. Prefer an existing boundary when it already fits.
 
 For incompatible changes, map affected callers, migration order and the
 last safe rollback point. Verify compatibility during rollout.
+
+Trace current callers and planned integrations supported by concrete
+repository evidence. Check how changes propagate to users, administrators
+and downstream services, including error paths.
