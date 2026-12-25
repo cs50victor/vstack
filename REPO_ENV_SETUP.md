@@ -4,6 +4,9 @@ Target the named repository or the current checkout if unambiguous.
 Confirm the GitHub remote and default branch. Preserve existing work and
 stricter policies. Put file changes on a setup branch.
 
+Verify that `CONTRIBUTING.md` and `contributing/` are both in the repository
+root and that every guide link resolves locally.
+
 ## 1. Detect the stack
 
 Inspect source, manifests, lockfiles, workspaces, tool versions, scripts,
@@ -22,7 +25,7 @@ Fill gaps without duplicating checks.
 - For existing debt, baseline current violations and fail on regressions.
   Preserve full checks on clean code. Keep unrelated cleanup out of setup.
 - Install a fast pre-commit hook for staged files. Provide one command for
-  all checks. Document setup, hooks and that command in the contribution guide.
+  all checks. Document setup, hooks and that command in the README.
 
 ## 3. Verify CI
 

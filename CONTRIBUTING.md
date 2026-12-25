@@ -1,36 +1,35 @@
-# Contributing to vstack
+# Contributing
 
-Follow the [shared guide](.github/contribution.md). Define the observable
-outcome for callers. Resolve open decisions through [grilling](.agents/skills/grilling/SKILL.md).
+Define expected behavior before editing. Trace affected paths end to end,
+across repositories when needed. Verify assumptions against running code,
+logs and current state. Existing patterns can be wrong.
 
-- Automate deterministic rules. Turn recurring corrections into checks.
-- For judgment calls, add a finding and counterexample to the
-  [coding standards](CODING_STANDARDS.md).
-- For caller changes, update the [template](.github/agent.yml) and document
-  migration steps, permissions and secrets.
+Follow the [code standards](contributing/code-standards.md) when designing,
+implementing or reviewing a change.
 
-## Verify
+## Working with agents
 
-Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit
-[review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
-Commit the regenerated lockfile.
+- Use the `investigation` skill for every task. Run every Bash command in tmux.
+  Preserve output and exit status.
+- Decide reversible implementation details independently. Verify the premise
+  even when the request is explicit. Proceed when the intended behavior is clear
+  and the evidence supports it.
+- If intent is unclear or evidence conflicts, stop. Briefly state the decision,
+  options, consequences and recommendation. Wait for confirmation.
+- Push back on incorrect, unsafe or unnecessarily complex advice. End consequential
+  objections with the risk in bold uppercase. Explain it once with a concrete example,
+  then honor an informed choice within safety and permission limits.
+- Change your assessment only for new evidence or a stronger argument.
+  Explain what changed your mind. Keep replies understandable without the thread.
 
-```sh
-bun test
-gh aw compile review
-gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
-```
+## Pull requests
 
-Check default and custom commands. A fork PR push selects all reviewers,
-an inline reply selects its reviewer and a closed PR selects none.
+Keep each PR focused. Ship dependent tests, docs, migrations and generated
+files together. Split independent work that complicates verification or rollback.
+For stacked PRs, give the merge order and a check for each step.
 
-Compare old and new prompts on the same defect and a similar correct diff.
-Report findings, false positives, misses and untested cases.
+Run project checks and review the full diff. Use the [PR template](.github/pull_request_template.md)
+even with the CLI. Every PR requires [direct, reproducible evidence](contributing/evidence.md).
 
-## Pull request
-
-Use the [title format](.github/contribution.md#open-a-pull-request) and
-[PR template](.github/pull_request_template.md). Explain caller impact
-and rollback limits. Published comments survive a revert.
-[Match evidence to claims](.github/contribution.md#required-evidence).
-Link a run for GitHub-dependent behavior.
+Verify review comments against the current revision. Reply in the original
+thread with the fix or counterevidence.

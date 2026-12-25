@@ -2,24 +2,28 @@
 
 ## How to use vstack
 
-1. Copy vstack’s [.agents/](.agents/) into your repository root. Keep any existing skills.
-2. In **Settings → Secrets and variables → Actions**, add these two values.
+1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
+   directory into your repository root. Merge local rules into the root guide.
+   GitHub prioritizes `.github/CONTRIBUTING.md`. If present, point it to
+   `[Contributing](../CONTRIBUTING.md)`.
+
+2. Copy [.agents/](.agents/) into the same root. Keep existing skills.
+3. In **Settings → Secrets and variables → Actions**, add these two values.
    - **Secret** `OPENAI_API_KEY` with your gateway key.
    - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as
      `https://gateway.example/v1`. Leave off `/responses`.
-3. Copy these files from vstack. Merge with existing files to preserve local rules.
+4. Copy the GitHub templates. Preserve existing rules.
 
    | From vstack | To your repository |
    | --- | --- |
    | [.github/agent.yml](.github/agent.yml) | `.github/workflows/agent.yml` |
-   | [.github/contribution.md](.github/contribution.md) | `.github/CONTRIBUTING.md` |
    | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
 
-4. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
+5. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
    in your repository. Include the copied files, dev tools, hooks and CI in
    the setup PR.
-5. Merge the setup PR. Open another PR and verify **Actions → vstack**.
-6. Finish branch protection by requiring the passing `vstack / findings`
+6. Merge the setup PR. Open another PR and verify **Actions → vstack**.
+7. Finish branch protection by requiring the passing `vstack / findings`
    status. Comment `/vstack review` to rerun reviews.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
@@ -29,19 +33,6 @@ Any contributor can request a review. Restrict access with `jobs.review.if`. Rem
 `pull_request_target` for manual reviews only. Fork reviews use base repository
 credentials. Keep fork code out of this privileged workflow. Review and threat
 detection can send code, prompts and discussion to your gateway and incur charges.
-
-<details>
-<summary>Upgrading an existing caller</summary>
-
-- Replace the old workflow with the example, including both comment triggers
-  and `statuses: write`. Drop the old inputs, telemetry mapping, schedule and
-  manual dispatch.
-- Rename `PROXY_API_KEY` to `OPENAI_API_KEY` and `VSTACK_RESPONSES_URL` to
-  `OPENAI_BASE_URL`. Strip the trailing `/responses`.
-- To test before merging, replace `@main` with a reviewed PR commit SHA
-  containing both [vstack.yml](.github/workflows/vstack.yml) and [review.lock.yml](.github/workflows/review.lock.yml).
-
-</details>
 
 ## What gets reviewed
 
@@ -94,11 +85,29 @@ For authentication, store comma-separated `key=value` headers in the
 
 ## Contributing
 
-[Contribution guide](CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md)
+Start with the [shared guide](CONTRIBUTING.md) and [vstack coding standards](CODING_STANDARDS.md).
+Define the observable outcome for callers. Resolve open decisions through
+[grilling](.agents/skills/grilling/SKILL.md).
 
-To follow updates to the [shared guide](.github/contribution.md), link to it
-from your project’s contribution guide instead of copying it.
+For caller changes, update the [template](.github/agent.yml) and document
+required permissions and secrets. Explain rollback limits in the
+[PR description](.github/pull_request_template.md). Published comments survive a revert.
 
-```md
-[Contribution guidelines](https://github.com/cs50victor/vstack/blob/main/.github/contribution.md)
+### Verify vstack
+
+Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit
+[review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
+Commit the regenerated lockfile.
+
+```sh
+bun test
+gh aw compile review
+gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
 ```
+
+Check default and custom commands. A fork PR push selects all reviewers,
+an inline reply selects its reviewer and a closed PR selects none.
+Link a run for GitHub-dependent behavior.
+
+Compare old and new prompts on the same defect and a similar correct diff.
+Report findings, false positives, misses and untested cases.
