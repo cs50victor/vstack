@@ -41,6 +41,9 @@ detection can send code, prompts and discussion to your gateway and incur charge
 
 - Update `.github/pull_request_template.md`. If you copied vstack’s old
   `.agents/skills/pr/`, move any local rules into the template and remove that skill.
+- Update `.agents/skills/investigation/`. If you installed vstack’s
+  `handling-review` skill, migrate local edits and references to `investigation`
+  before removing the old skill.
 - Update `CONTRIBUTING.md` and `contributing/` together. Preserve local rules.
 - Replace the old workflow with the example, including both comment triggers
   and `statuses: write`. Drop the old inputs, telemetry mapping, schedule and

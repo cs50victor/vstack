@@ -1,11 +1,10 @@
 # Contributing
 
-Copy [CONTRIBUTING.md](../CONTRIBUTING.md) and the entire
-[contributing/](../contributing/) directory into your repository root.
+[Read the guide](../CONTRIBUTING.md) or [install it in another repository](../README.md#how-to-use-vstack).
 
 ## Open a pull request
 
-[Title format, PR description and review replies](../contributing/pull-requests.md)
+[Scope, submission and review replies](../CONTRIBUTING.md#pull-requests)
 
 ## Required evidence
 

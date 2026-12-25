@@ -4,12 +4,8 @@ Define expected behavior before editing. Trace affected paths end to end,
 across repositories when needed. Verify assumptions against running code,
 logs and current state. Existing patterns can be wrong.
 
-Keep each PR focused. Ship dependent tests, docs, migrations and generated
-files together. Split independent work that complicates verification or rollback.
-
-Test through public interfaces. Review the full diff and run project checks.
-Use the [PR template](.github/pull_request_template.md) even when drafting
-with the CLI. Every PR requires direct, reproducible evidence.
+Follow the [code standards](contributing/code-standards.md) when designing,
+implementing or reviewing a change.
 
 ## Working with agents
 
@@ -26,17 +22,14 @@ with the CLI. Every PR requires direct, reproducible evidence.
 - Change your assessment only for new evidence or a stronger argument.
   Explain what changed your mind. Keep replies understandable without the thread.
 
-## Guides
+## Pull requests
 
-Follow the guides that apply to your task.
+Keep each PR focused. Ship dependent tests, docs, migrations and generated
+files together. Split independent work that complicates verification or rollback.
+For stacked PRs, give the merge order and a check for each step.
 
-| Task | Guide |
-| --- | --- |
-| Design a module or change an API | [Architecture](contributing/architecture.md) |
-| Implement or review a change | [Code standards](contributing/code-standards.md) |
-| Name a file, function or variable | [Naming](contributing/naming.md) |
-| Define or clarify a term | [Glossary](contributing/glossary.md) |
-| Reproduce a bug or test behavior | [Testing](contributing/testing.md) |
-| Measure a performance change | [Performance](contributing/performance.md) |
-| Verify a claim | [Required evidence](contributing/evidence.md) |
-| Write a PR or respond to review | [Pull requests](contributing/pull-requests.md) |
+Run project checks and review the full diff. Use the [PR template](.github/pull_request_template.md)
+even with the CLI. Every PR requires [direct, reproducible evidence](contributing/evidence.md).
+
+Verify review comments against the current revision. Reply in the original
+thread with the fix or counterevidence.
