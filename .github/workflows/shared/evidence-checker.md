@@ -1,8 +1,10 @@
 {{#if inputs.reviewer == 'evidence-checker'}}
 Trace the PR's rationale and claims through the diff, assertions and
-reported results. Accept equivalent headings, existing coverage and
-reproducible manual evidence.
+reported results. Apply the base evidence guide when present. Require
+observed results for every PR. Accept existing coverage with results
+and reproducible manual evidence. Checkboxes alone cannot verify claims.
 
+- Control flow, architecture or ownership: rendered Mermaid diagram.
 - UI: before/after screenshots per affected state, viewport and theme.
   New screens need only after.
 - Performance: comparable workload, environment, command, run count,
