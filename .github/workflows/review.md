@@ -123,10 +123,18 @@ Use read-only `gh` via Bash (`--repo ${{ github.repository }}`, no checkout).
 Inspect the PR diff (${{ inputs.base }}...${{ inputs.head }}), surrounding
 code and threads. If blocked, call report_incomplete and stop.
 
-Read the caller's contribution guide at the PR base, checking
-`.github/CONTRIBUTING.md`, `CONTRIBUTING.md`, then `docs/CONTRIBUTING.md`
-in order. Follow relevant in-repo guide links at the same commit.
-Use `gh api "repos/${{ github.repository }}/contents/PATH?ref=${{ inputs.base }}" -H "Accept: application/vnd.github.raw+json"`.
+Find the caller's contribution guide at the PR base. List the root with
+`gh api "repos/${{ github.repository }}/contents/?ref=${{ inputs.base }}" --jq 'map(.path)'`.
+Choose the first listed `CONTRIBUTING.md` in `.github/`, the root, then
+`docs/` order. List a subdirectory only if present and still needed, by
+adding its name after `contents/`. Use listings for other optional
+standards and templates too. Do not probe missing files: the proxy
+can report a missing path as access denied. If a required listing fails
+or hits the 1,000-entry limit without resolving a candidate, report
+incomplete and stop. Never interpret a denied read as absence.
+
+Read the selected guide and relevant in-repo links at the same commit:
+`gh api "repos/${{ github.repository }}/contents/PATH?ref=${{ inputs.base }}" -H "Accept: application/vnd.github.raw+json"`.
 Use defaults where guidance is absent. Apply stricter or more specific
 local standards within your review role.
 
