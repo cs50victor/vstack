@@ -20,9 +20,11 @@
    | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
 
 5. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
-   in your repository. Include the copied files, dev tools, hooks and CI in
-   the setup PR.
-6. Merge the setup PR. Open another PR and verify **Actions → vstack**.
+   in your repository. Split the copied files, dev tools, hooks and CI into
+   focused PRs. Start with `<type>: setup (1/n) <summary>`, replacing `n`
+   with the number of PRs this repository needs.
+6. Merge the setup PRs in order. Open a new PR after the review workflow
+   lands on the default branch and verify **Actions → vstack**.
 7. Finish branch protection by requiring the passing `vstack / findings`
    status. Comment `/vstack review` to rerun reviews.
 

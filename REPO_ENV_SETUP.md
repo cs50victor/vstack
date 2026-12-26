@@ -2,7 +2,7 @@
 
 Target the named repository or the current checkout if unambiguous.
 Confirm the GitHub remote and default branch. Preserve existing work and
-stricter policies. Put file changes on a setup branch.
+stricter policies.
 
 Verify that `CONTRIBUTING.md` and `contributing/` are both in the repository
 root and that every guide link resolves locally.
@@ -14,6 +14,20 @@ hooks and CI. Identify each maintained language and framework. Exclude
 generated and vendored code. Reuse the project's package managers and tools.
 Compare actively maintained tools against current upstream recommendations.
 Fill gaps without duplicating checks.
+
+### Plan the setup PRs
+
+Before editing, group the remaining work into focused PRs, one branch per
+change. Separate independent checks such as unused code and duplication.
+Keep each tool with its config, lockfile changes, baseline, tests and docs.
+
+Count the planned PRs after skipping work the repository already covers.
+Title them `<type>: setup (1/n) <summary>`, `<type>: setup (2/n) <summary>`,
+and so on in merge order. Replace `n` with that count in every title.
+
+Base dependent PRs on their prerequisite so each diff shows only its own
+changes. After a squash merge, rebase only the remaining changes onto the
+updated default branch and verify the diff again.
 
 ## 2. Configure development tools
 
@@ -34,7 +48,8 @@ tests and applicable builds. Keep PR code in unprivileged CI, separate
 from vstack's credentialed review workflow.
 
 Verify a deliberate violation fails locally, remove it and rerun.
-Open a setup PR with the results and any gaps. Confirm CI passes.
+In each PR, list the merge order, a reproducible check for that step,
+its result and any gaps. Confirm applicable CI passes on each PR.
 Promote recurring review findings to automated checks when reliable.
 
 ## 4. Configure GitHub
