@@ -73,9 +73,36 @@ gh api repos/OWNER/REPO --jq '{
 }'
 ```
 
-Protect the default branch against direct pushes. Require PRs and passing
-CI. Require `vstack / findings` once the caller is on the default branch
-and the status has passed on a new PR. Use observed check names that run on every PR.
+### Automatic reviews
+
+GitHub [blocks `pull_request_target` by default](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)
+in public repositories. Skip this policy change for private, internal
+or manual-only setups. Fork reviews use repository secrets.
+Verify the caller never runs PR code with those credentials.
+
+1. Check **Settings → Actions → Policies** or run
+   `gh api --paginate repos/OWNER/REPO/actions/policies`. Reuse a matching
+   [event policy](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution).
+   Report conflicting restrictions without weakening them.
+2. If needed, create an **Active** policy scoped only to
+   `.github/workflows/agent.yml`. Under **Restrict events**, allow all three
+   caller events so automatic reviews, commands and replies keep working.
+   - `pull_request_target` for opening, reopening and updating PRs
+   - `issue_comment` for `/vstack review`
+   - `pull_request_review_comment` for inline replies
+3. Verify the scope, enforcement and events in the saved policy. For a
+   repository policy, run `gh api repos/OWNER/REPO/actions/policies/POLICY_ID`
+   with the saved policy ID.
+
+### Branch protection
+
+Protect the default branch against direct pushes. Require PRs and passing CI
+using observed check names that run on every PR.
+
+After the caller lands on the default branch, open a new PR without posting
+`/vstack review`. Verify that `pull_request_target` starts all four reviewers
+automatically. A comment-triggered run cannot verify this. Once
+`vstack / findings` passes on the latest PR commit, require it on the default branch.
 
 Verify effective rules and report pending checks, missing permissions
 or plan restrictions. Leave unrelated settings unchanged.

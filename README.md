@@ -23,10 +23,13 @@
    in your repository. Split the copied files, dev tools, hooks and CI into
    focused PRs. Start with `<type>: setup (1/n) <summary>`, replacing `n`
    with the number of PRs this repository needs.
-6. Merge the setup PRs in order. Open a new PR after the review workflow
-   lands on the default branch and verify **Actions → vstack**.
-7. Finish branch protection by requiring the passing `vstack / findings`
-   status. Comment `/vstack review` to rerun reviews.
+6. For automatic reviews in public repositories, [allow `pull_request_target`](REPO_ENV_SETUP.md#automatic-reviews)
+   for `.github/workflows/agent.yml` under **Settings → Actions → Policies**.
+7. Merge the setup PRs in order. Open a new PR without commenting.
+   In **Actions → vstack**, verify that `pull_request_target` starts all
+   four reviewers automatically.
+8. Once `vstack / findings` passes on the PR's latest commit, require it
+   in branch protection. Use `/vstack review` only for a manual rerun.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
 for controlled updates.
@@ -68,6 +71,11 @@ Reply directly to a vstack inline finding. A fresh session reads
 the thread and current code, then answers there. Replies leave CI unchanged.
 
 ## Troubleshooting
+
+If `/vstack review` works but opening a PR starts no jobs, check the
+`pull_request_target` run in **Actions → vstack**. If GitHub reports an
+event restriction, [check the policy](REPO_ENV_SETUP.md#automatic-reviews)
+and push a new commit to trigger a fresh run.
 
 In **Actions → vstack**, check [event routing](scripts/target.ts) first.
 Reruns, edited comments and closed PRs are skipped. GitHub-hosted runners must
