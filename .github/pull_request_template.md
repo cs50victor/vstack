@@ -3,6 +3,7 @@
 ## Why:
 
 <!-- Who is affected, what changes and why? Note configuration dependencies.
+Mention caller constraints only when they change the design, rollout or ability to ship.
 For material risks, explain recovery and irreversible effects. -->
 
 ## Evidence:
@@ -36,8 +37,9 @@ For docs, link the rendered page or show the result of following the instruction
 Check only what you verified.
 -->
 
-checks
-- [ ] Traced affected callers and dependencies end to end.
-- [ ] Checked existing implementations and available libraries.
-- [ ] Verified claims against actual behavior.
-- [ ] Reviewed the complete diff.
+## Attestation
+
+- [ ] I verified the change end to end.
+- [ ] I checked existing implementations and available libraries.
+- [ ] I verified my claims and disclosed any gaps.
+- [ ] I reviewed the complete diff.
