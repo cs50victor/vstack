@@ -37,6 +37,8 @@ Any contributor can request a review. Restrict access with `jobs.review.if`. Rem
 `workflow_run` for manual reviews only. Fork reviews use base repository
 credentials. Keep fork code out of this privileged workflow. Review and threat
 detection can send code, prompts and discussion to your gateway and incur charges.
+vstack disables gh-aw’s daily and per-run credit limits for both stages.
+Set spending limits at the gateway if needed.
 
 ## What gets reviewed
 
@@ -126,7 +128,7 @@ required permissions and secrets. Explain rollback limits in the
 ### Verify vstack
 
 Use [the pinned Bun version](.bun-version) and
-[gh-aw v1.5.6](https://github.com/github/gh-aw/releases/tag/v1.5.6) (prerelease).
+[gh-aw](https://github.com/github/gh-aw) v1.4.8.
 Edit [review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
 Commit the regenerated lockfile.
 

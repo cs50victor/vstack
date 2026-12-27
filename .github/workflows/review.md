@@ -35,6 +35,8 @@ permissions:
   issues: read
 checkout: false
 timeout-minutes: 20
+max-daily-ai-credits: -1
+max-ai-credits: -1
 engine:
   id: codex
   env:
@@ -57,6 +59,8 @@ imports:
   - shared/evidence-checker.md
   - shared/pr-scope.md
 safe-outputs:
+  threat-detection:
+    max-ai-credits: -1
   github-token: ${{ secrets.GITHUB_TOKEN }}
   activation-comments: false
   report-failure-as-issue: false
