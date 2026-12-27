@@ -24,6 +24,7 @@ on:
     secrets:
       OPENAI_API_KEY:
         required: true
+  # gh-aw: ignore[untrusted-roles-detection] -- Keep fork and bot reviews. A separate job validates comment targets, but untrusted text can still influence replies.
   roles: all
 concurrency:
   group: vstack-${{ github.run_id }}-${{ inputs.reviewer }}
@@ -59,8 +60,7 @@ imports:
   - shared/evidence-checker.md
   - shared/pr-scope.md
 safe-outputs:
-  threat-detection:
-    max-ai-credits: -1
+  threat-detection: false
   github-token: ${{ secrets.GITHUB_TOKEN }}
   activation-comments: false
   report-failure-as-issue: false

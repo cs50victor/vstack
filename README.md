@@ -35,9 +35,9 @@ for controlled updates.
 
 Any contributor can request a review. Restrict access with `jobs.review.if`. Remove
 `workflow_run` for manual reviews only. Fork reviews use base repository
-credentials. Keep fork code out of this privileged workflow. Review and threat
-detection can send code, prompts and discussion to your gateway and incur charges.
-vstack disables gh-aw’s daily and per-run credit limits for both stages.
+credentials. Keep fork code out of this privileged workflow. Reviews can send
+code, prompts and discussion to your gateway and incur charges.
+vstack disables gh-aw’s daily and per-run credit limits.
 Set spending limits at the gateway if needed.
 
 ## What gets reviewed
@@ -101,13 +101,14 @@ In **Actions → vstack**, check [event routing](scripts/target.ts) first.
 Reruns, edited comments and closed PRs are skipped. GitHub-hosted runners must
 be able to reach your gateway’s Responses API. A missing or invalid
 `OPENAI_BASE_URL` stops review before inference. For missing comments, check
-each reviewer's `agent`, `detection` and `safe_outputs` jobs.
+each reviewer's `agent` and `safe_outputs` jobs.
 
 The [agent](.github/workflows/review.md) can write locally with Bash but has
 read-only GitHub access and no checkout. It can read everything its workflow
 token can access, including untrusted PRs, comments and files at any commit.
-A separate job publishes comments
-and [thread replies](scripts/verify.ts). Its rules reject approvals and change requests.
+A separate job [validates](scripts/verify.ts) and publishes inline comments and
+thread replies. It rejects approvals and change requests. The additional AI
+threat scan is disabled.
 Check [job permissions](.github/workflows/review.lock.yml) before granting OIDC access.
 
 For [gh-aw telemetry](https://github.github.com/gh-aw/reference/open-telemetry/),
