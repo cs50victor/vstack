@@ -53,7 +53,6 @@ network:
   allowed: [defaults, github]
 inlined-imports: true
 imports:
-  - shared/bug-catcher.md
   - shared/code-quality.md
   - shared/evidence-checker.md
   - shared/pr-reviewability.md

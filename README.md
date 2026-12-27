@@ -27,7 +27,7 @@
 7. Merge the setup PRs in order. Open a new PR without commenting.
    Check that each reviewer appears once on the latest commit. Open the
    run in **Actions → vstack** to inspect individual jobs.
-8. Require the four reviewer statuses in branch protection once verified.
+8. Require the reviewer statuses in branch protection once verified.
    Use `/vstack review` for a manual rerun.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
@@ -40,7 +40,6 @@ detection can send code, prompts and discussion to your gateway and incur charge
 
 ## What gets reviewed
 
-- [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
 - [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
@@ -50,7 +49,7 @@ there are no new findings. A new push cancels the previous automatic review.
 
 ## What fails CI
 
-Each reviewer posts one commit status, such as `vstack / review (bug catcher)`.
+Each reviewer posts one commit status, such as `vstack / review (code quality)`.
 It stays pending through publication and the final workflow result. An incomplete
 review reports an error. A completed review fails if that reviewer still has
 open findings. Follow the status link for the full Actions run.
@@ -59,7 +58,7 @@ open findings. Follow the status link for the full Actions run.
 lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
 GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
 for resolving or reopening threads. Push or post `/vstack review` to refresh
-the status. Both rerun all four reviewers and use tokens.
+the status. Both rerun all reviewers and use tokens.
 
 ## Commands and replies
 

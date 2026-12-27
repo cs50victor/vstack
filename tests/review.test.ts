@@ -81,7 +81,6 @@ async function run(
 }
 
 const reviewerMatrix = [
-  { reviewer: "bug-catcher", label: "bug catcher" },
   { reviewer: "code-quality", label: "code quality" },
   { reviewer: "evidence-checker", label: "evidence checker" },
   { reviewer: "pr-reviewability", label: "PR reviewability" },
@@ -128,7 +127,7 @@ test("ignore unrelated, stale, closed or ambiguous CI runs", async () => {
 });
 
 test("commands refresh reviewer checks but inline replies leave them alone", async () => {
-  expect(await run("target")).toContain("context=vstack / review (bug catcher)");
+  expect(await run("target")).toContain("context=vstack / review (code quality)");
   const output = await run("target", { eventName: "pull_request_review_comment", event: reply });
   expect(output).toContain("code-quality");
   expect(output).not.toContain("state=pending");
@@ -290,7 +289,7 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
 test("a finding must identify the assigned reviewer before publication", async () => {
   const finding = { type: "create_pull_request_review_comment", body: root.body };
   await run("verify", { items: [finding] });
-  for (const body of ["Fix this", "**vstack/bug-catcher** Fix this"]) {
+  for (const body of ["Fix this", "**vstack/evidence-checker** Fix this"]) {
     await expect(run("verify", { items: [{ ...finding, body }] })).rejects.toThrow("reviewer");
   }
 });

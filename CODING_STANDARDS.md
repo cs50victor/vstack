@@ -7,7 +7,6 @@ style preferences and checks already automated.
 
 | Reviewer | Flag | Accept |
 | --- | --- | --- |
-| Bug catcher | A stale review labeled with a newer commit | A finding pinned to the reviewed SHA |
 | Code quality | Duplicated policy across callers | A shared policy with a narrow interface |
 | Evidence checker | A tautological assertion | Existing coverage that detects the regression |
 | PR reviewability | A retry fix bundled with unrelated billing changes | An atomic API rename across callers and tests |

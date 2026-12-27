@@ -96,10 +96,9 @@ scope and events. Leave unrelated policies unchanged.
 Protect the default branch against direct pushes. Require PRs and passing CI
 using observed check names that run on every PR.
 
-After the caller lands, open a fresh PR without commenting. Verify four
+After the caller lands, open a fresh PR without commenting. Verify these
 statuses on its latest commit and require the observed names.
 
-- `vstack / review (bug catcher)`
 - `vstack / review (code quality)`
 - `vstack / review (evidence checker)`
 - `vstack / review (PR reviewability)`
