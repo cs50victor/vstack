@@ -15,8 +15,7 @@ export async function postStatus(
   context: string,
   state: "pending" | "success" | "failure" | "error",
   description: string,
-  url = runUrl,
 ) {
   await $`gh api repos/${process.env.GITHUB_REPOSITORY}/statuses/${head} --silent \
-    -f state=${state} -f context=${context} -f description=${description} -f target_url=${url}`;
+    -f state=${state} -f context=${context} -f description=${description} -f target_url=${runUrl}`;
 }

@@ -84,7 +84,7 @@ if (!pullRequest || pullRequest.state !== "open") process.exit(0);
 const apiPath = gatewayPath(env.OPENAI_BASE_URL ?? "");
 const matrix = reviewers.map(reviewer => ({ reviewer, label: reviewerLabel(reviewer) }));
 
-if (env.REVIEWER_CHECKS === "true" && !event.comment?.in_reply_to_id) {
+if (!event.comment?.in_reply_to_id) {
   for (const reviewer of reviewers)
     await postStatus(pullRequest.head.sha, reviewContext(reviewer), "pending", "Review in progress");
 }

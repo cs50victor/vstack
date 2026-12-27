@@ -55,9 +55,6 @@ It stays pending through publication and the final workflow result. An incomplet
 review reports an error. A completed review fails if that reviewer still has
 open findings. Follow the status link for the full Actions run.
 
-Existing callers without `reviewer_checks: true` keep `vstack / findings`.
-[Update the caller and branch rules together](REPO_ENV_SETUP.md#branch-protection).
-
 [Unresolved threads](scripts/update-review-status.ts) count even on outdated
 lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
 GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)

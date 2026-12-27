@@ -104,9 +104,5 @@ statuses on its latest commit and require the observed names.
 - `vstack / review (evidence checker)`
 - `vstack / review (PR reviewability)`
 
-Callers without `reviewer_checks: true` retain `vstack / findings`. When
-migrating, replace that requirement with the verified reviewer statuses
-before merging subsequent PRs. Restore the old rule if reverting the caller.
-
 Verify effective rules and report pending checks, missing permissions
 or plan restrictions. Leave unrelated settings unchanged.

@@ -9,9 +9,6 @@ on:
       reviewer:
         required: true
         type: string
-      reviewer_checks:
-        required: true
-        type: boolean
       number:
         required: true
         type: string
@@ -75,6 +72,5 @@ jobs:
           PR_NUMBER: ${{ inputs.number }}
           REVIEWED_HEAD: ${{ inputs.head }}
           REVIEWER: ${{ inputs.reviewer }}
-          REVIEWER_CHECKS: ${{ inputs.reviewer_checks }}
           REVIEW_RESULT: ${{ needs.run.result }}
         run: bun scripts/update-review-status.ts

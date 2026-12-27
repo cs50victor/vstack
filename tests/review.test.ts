@@ -64,6 +64,7 @@ async function run(
         GITHUB_EVENT_PATH: "event.json",
         GITHUB_OUTPUT: "outputs",
         GITHUB_REPOSITORY: "owner/repo",
+        GITHUB_RUN_ID: "123",
         OPENAI_BASE_URL: "https://gateway.example/v1/",
         REVIEW_OUTPUT: "result.json",
         THREAD_ID: "0",
@@ -94,21 +95,20 @@ const ci = {
   head_repository: pr.head.repo,
   pull_requests: [{ number: pr.number }],
 };
-const compact = { REVIEWER_CHECKS: "true", GITHUB_RUN_ID: "123" };
 
 test("requested PR CI starts one pending status per reviewer, including forks", async () => {
   for (const pull_requests of [ci.pull_requests, []]) {
     const output = await run("target", {
       eventName: "workflow_run",
       event: { action: "requested", workflow_run: { ...ci, pull_requests } },
-      target: [pr], env: compact,
+      target: [pr],
     });
     expect(output).toContain(allReviewers);
     expect(output).toContain(`head=${pr.head.sha}`);
     expect(output.match(/state=pending/g)).toHaveLength(reviewerMatrix.length);
     for (const { label } of reviewerMatrix) expect(output).toContain(`context=vstack / review (${label})`);
     expect(output).toContain("/actions/runs/123");
-    expect(output).not.toContain("vstack / findings");
+    expect(output.match(/context=/g)).toHaveLength(reviewerMatrix.length);
   }
 });
 
@@ -118,21 +118,21 @@ test("ignore unrelated, stale, closed or ambiguous CI runs", async () => {
     { pull_requests: [{ number: 8 }] }, { head_sha: "d".repeat(40) },
   ]) {
     const event = { action: "requested", workflow_run: { ...ci, ...overrides } };
-    expect(await run("target", { eventName: "workflow_run", event, target: [pr], env: compact })).toBe("");
+    expect(await run("target", { eventName: "workflow_run", event, target: [pr] })).toBe("");
   }
   const event = { action: "requested", workflow_run: { ...ci, pull_requests: [] } };
   for (const target of [[{ ...pr, state: "closed" }], [pr, { ...pr, number: 4 }]]) {
-    expect(await run("target", { eventName: "workflow_run", event, target, env: compact })).toBe("");
+    expect(await run("target", { eventName: "workflow_run", event, target })).toBe("");
   }
   expect(await run("target", { eventName: "workflow_run", event: { ...event, action: "completed" }, target: [pr] })).toBe("");
 });
 
 test("commands refresh reviewer checks but inline replies leave them alone", async () => {
-  expect(await run("target", { env: compact })).toContain("context=vstack / review (bug catcher)");
-  const output = await run("target", { eventName: "pull_request_review_comment", event: reply, env: compact });
+  expect(await run("target")).toContain("context=vstack / review (bug catcher)");
+  const output = await run("target", { eventName: "pull_request_review_comment", event: reply });
   expect(output).toContain("code-quality");
   expect(output).not.toContain("state=pending");
-  await expect(run("target", { env: { ...compact, DENY_STATUS: "true" } })).rejects.toThrow("denied");
+  await expect(run("target", { env: { DENY_STATUS: "true" } })).rejects.toThrow("denied");
 });
 
 test("automatic reviews use the revision from the fork PR event", async () => {
@@ -144,6 +144,7 @@ test("automatic reviews use the revision from the fork PR event", async () => {
     });
     expect(outputs).toContain(allReviewers);
     expect(outputs).toContain(`head=${head.sha}\n`);
+    expect(outputs).toContain(`statuses/${head.sha}`);
   }
 });
 
@@ -166,7 +167,7 @@ test("a contributor can request all reviewers on another author's fork PR", asyn
     ["vic", "@vicatnight review"],
   ]) {
     const event = { ...request, comment: { user: contributor, body } };
-    expect(await run("target", { event, env: { VSTACK_NAME: name } })).toBe(
+    expect(await run("target", { event, env: { VSTACK_NAME: name } })).toContain(
       `api_path=/v1\nnumber=3\nbase=${pr.base.sha}\nhead=${pr.head.sha}\n${allReviewers}\n`,
     );
   }
@@ -274,9 +275,8 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
   expect(example.on.workflow_run).toEqual({ workflows: ["CI"], types: ["requested"] });
   expect(example.on.pull_request_target).toBeUndefined();
   expect(reviewer.jobs.run.permissions).toEqual(required);
-  expect(reviewer.jobs.status.permissions).toEqual(entry.jobs.findings.permissions);
-  expect(entry.jobs.target.permissions).toEqual(entry.jobs.findings.permissions);
-  expect(entry.jobs.findings.permissions).toEqual({
+  expect(reviewer.jobs.status.permissions).toEqual(entry.jobs.target.permissions);
+  expect(entry.jobs.target.permissions).toEqual({
     contents: "read", "pull-requests": "read", statuses: "write",
   });
   expect(entry.jobs.review.permissions).toEqual({ ...required, statuses: "write" });
@@ -302,7 +302,7 @@ function thread(body: string, author = githubActions, isResolved = false) {
 
 function checkFindings(
   threadPages: ReturnType<typeof thread>[][],
-  previous?: { state: string; description: string; targetUrl?: string },
+  previous?: { targetUrl: string },
   env: Record<string, string> = {},
 ) {
   const object = { status: previous ? { context: previous } : null };
@@ -310,7 +310,7 @@ function checkFindings(
     const pullRequest = { state: "OPEN", reviewThreads: { nodes } };
     return { data: { repository: { object, pullRequest } } };
   });
-  return run("update-review-status", { pages, env: { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha, ...env } });
+  return run("update-review-status", { pages, env: { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha, REVIEW_RESULT: "success", ...env } });
 }
 
 test("only unresolved vstack roots count, even across pages and commits", async () => {
@@ -321,51 +321,41 @@ test("only unresolved vstack roots count, even across pages and commits", async 
     thread("Unrelated comment"),
     thread(root.body, githubActions, true),
   ];
-  const completed = { REVIEWS_COMPLETE: "true" };
-  expect(await checkFindings([ignored], undefined, completed)).toContain("state=success");
-
-  const finding = thread("**vstack/pr-reviewability** Split this change.");
-  const failure = await checkFindings([ignored, [finding]], undefined, completed);
-  expect(failure).toContain(`statuses/${pr.head.sha}`);
-  expect(failure).toContain("context=vstack / findings");
+  expect(await checkFindings([ignored])).toContain("state=success");
+  const head = "c".repeat(40);
+  const failure = await checkFindings([ignored, [thread(root.body)]], undefined, { REVIEWED_HEAD: head });
+  expect(failure).toContain(`statuses/${head}`);
   expect(failure).toContain("state=failure");
   expect(failure).toContain("1 unresolved vstack finding");
 });
 
-test("a reviewer can fail early, but only the completed review can turn the status green", async () => {
-  const failed = { state: "FAILURE", description: "1 unresolved vstack finding" };
-  const passed = { state: "SUCCESS", description: "0 unresolved vstack findings" };
-  const open = thread(root.body);
-  const resolved = { ...open, isResolved: true };
-  const completed = { REVIEWS_COMPLETE: "true" };
-  expect(await checkFindings([[open]])).toContain("state=failure");
-  expect(await checkFindings([[open]], failed)).toBe("");
-  expect(await checkFindings([[open, open]], failed)).toContain("2 unresolved");
-  expect(await checkFindings([[resolved]], failed)).toBe("");
-  expect(await checkFindings([[resolved]], failed, completed)).toContain("state=success");
-  expect(await checkFindings([[resolved, open]], undefined, completed)).toContain("state=failure");
-  expect(await checkFindings([[open]], passed)).toContain("state=failure");
-  expect(await checkFindings([[]])).toBe("");
-  const reviewedHead = "c".repeat(40);
-  const failure = await checkFindings([[open]], undefined, { REVIEWED_HEAD: reviewedHead });
-  expect(failure).toContain(`statuses/${reviewedHead}`);
+test("one open finding fails only its reviewer and a clean rerun clears it", async () => {
+  const finding = thread("**vstack/evidence-checker** Missing screenshot.");
+  for (const { reviewer, label } of reviewerMatrix) {
+    const output = await checkFindings([[finding]], undefined, { REVIEWER: reviewer });
+    expect(output).toContain(`context=vstack / review (${label})`);
+    expect(output).toContain(reviewer === "evidence-checker" ? "state=failure" : "state=success");
+    expect(output.match(/context=/g)).toHaveLength(1);
+  }
+  const resolved = { ...finding, isResolved: true };
+  const rerun = await checkFindings([[resolved]], undefined, { REVIEWER: "evidence-checker" });
+  expect(rerun).toContain("state=success");
 });
 
-test("reviewer checks follow their own open threads and the final job result", async () => {
-  const other = thread("**vstack/bug-catcher** Check this.");
-  const success = { ...compact, REVIEW_RESULT: "success" };
-  const clean = await checkFindings([[other]], undefined, success);
-  expect(clean).toContain("context=vstack / review (code quality)");
-  expect(clean).toContain("state=success");
-  expect(clean).not.toContain("vstack / findings");
-  const findings = await checkFindings([[other], [thread(root.body)]], undefined, success);
-  expect(findings).toContain("state=failure");
-  expect(findings).toContain("1 unresolved");
-  const newer = { state: "PENDING", description: "Review in progress", targetUrl: "https://github.com/owner/repo/actions/runs/456" };
-  expect(await checkFindings([[]], newer, success)).toBe("");
+test("an incomplete review reports an error without overwriting a newer run", async () => {
+  const newer = { targetUrl: "https://github.com/owner/repo/actions/runs/456" };
+  expect(await checkFindings([[]], newer)).toBe("");
   for (const result of ["failure", "cancelled", "skipped"]) {
-    const error = await checkFindings([[]], undefined, { ...compact, REVIEW_RESULT: result });
+    const env = { REVIEW_RESULT: result };
+    expect(await checkFindings([[]], newer, env)).toBe("");
+    const error = await checkFindings([[]], undefined, env);
     expect(error).toContain("state=error");
+    expect(error).toContain("context=vstack / review (code quality)");
     expect(error).toContain("/actions/runs/123");
   }
+});
+
+test("missing or unknown reviewers cannot publish a status", async () => {
+  for (const reviewer of ["", "unknown"])
+    await expect(checkFindings([[]], undefined, { REVIEWER: reviewer })).rejects.toThrow("reviewer");
 });
