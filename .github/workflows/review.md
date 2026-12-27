@@ -126,10 +126,11 @@ Inspect the PR diff (${{ inputs.base }}...${{ inputs.head }}), surrounding
 code and threads. If blocked, call report_incomplete and stop.
 
 Find the caller's contribution guide at the PR base. List the root with
-`gh api "repos/${{ github.repository }}/contents/?ref=${{ inputs.base }}" --jq 'map(.path)'`.
-Choose the first listed `CONTRIBUTING.md` in `.github/`, the root, then
-`docs/` order. List a subdirectory only if present and still needed, by
-adding its name after `contents/`. Use listings for other optional
+`gh api "repos/${{ github.repository }}/contents?ref=${{ inputs.base }}" --jq 'map(.path)'`.
+Choose the first listed `CONTRIBUTING.md` in `.github`, the root, then
+`docs` order. List a subdirectory only if present and still needed.
+Use `contents/.github?ref=…` or `contents/docs?ref=…` without a trailing
+slash to avoid a blocked redirect. Use listings for other optional
 standards and templates too. Do not probe missing files: the proxy
 can report a missing path as access denied. If a required listing fails
 or hits the 1,000-entry limit without resolving a candidate, report
