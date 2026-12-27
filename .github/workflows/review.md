@@ -95,7 +95,7 @@ safe-outputs:
         REVIEW_OUTPUT: ${{ steps.setup-agent-output-env.outputs.GH_AW_AGENT_OUTPUT }}
         THREAD_ID: ${{ inputs.thread }}
         REVIEWER: ${{ inputs.reviewer }}
-        VSTACK_NAME: ${{ vars.VSTACK_NAME }}
+        PR_NUMBER: ${{ inputs.number }}
       run: bun vstack/scripts/verify.ts
 ---
 

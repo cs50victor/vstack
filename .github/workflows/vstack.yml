@@ -27,6 +27,7 @@ jobs:
   target:
     if: >-
       github.run_attempt == 1 && (
+        github.event_name == 'workflow_dispatch' ||
         github.event_name == 'pull_request_target' ||
         github.event_name == 'pull_request' ||
         github.event.workflow_run.event == 'pull_request' ||
@@ -53,7 +54,7 @@ jobs:
           sparse-checkout: scripts
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2.2.0
-      - name: Select reviewers for this event
+      - name: Refresh checks or select reviewers
         id: route
         env:
           GH_TOKEN: ${{ github.token }}
@@ -64,7 +65,7 @@ jobs:
   review:
     name: ${{ matrix.label }}
     needs: target
-    if: needs.target.outputs.reviewers != ''
+    if: github.event_name != 'workflow_dispatch' && needs.target.outputs.reviewers != ''
     strategy:
       fail-fast: false
       matrix:

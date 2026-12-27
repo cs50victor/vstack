@@ -69,6 +69,7 @@ async function run(
         REVIEW_OUTPUT: "result.json",
         THREAD_ID: "0",
         REVIEWER: "code-quality",
+        PR_NUMBER: "3",
         ...data.env,
       },
     });
@@ -255,7 +256,9 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
   }
   expect(required.contents).toBe("read");
   expect(example.on.schedule).toBeUndefined();
-  expect(example.on.workflow_dispatch).toBeUndefined();
+  expect(example.on.workflow_dispatch).toMatchObject({
+    inputs: { pr: { required: true, type: "number" } },
+  });
   expect(Object.values(compiled.jobs.agent.permissions!)).not.toContain("write");
   const policy = compiled.jobs.agent.steps?.find(step => step.env?.CLI_PROXY_POLICY)
     ?.env?.CLI_PROXY_POLICY;
@@ -289,13 +292,11 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
 
 test("a finding must identify the assigned reviewer before publication", async () => {
   const finding = { type: "create_pull_request_review_comment", body: root.body };
-  for (const name of ["", "atlas"]) {
-    const output = await run("verify", { items: [finding], env: { VSTACK_NAME: name } });
-    const [published] = JSON.parse(output).items;
-    expect(published.body).toStartWith(root.body);
-    expect(published.body).toContain(`/${name || "vstack"} refresh`);
-    expect(published.body).toContain("top-level PR comment");
-  }
+  const output = await run("verify", { items: [finding] });
+  const [published] = JSON.parse(output).items;
+  expect(published.body).toStartWith(root.body);
+  expect(published.body).toContain("gh workflow run agent.yml -R owner/repo -f pr=3");
+  expect(published.body).not.toContain("/vstack refresh");
   for (const body of ["Fix this", "**vstack/evidence-checker** Fix this"]) {
     await expect(run("verify", { items: [{ ...finding, body }] })).rejects.toThrow("reviewer");
   }
@@ -306,7 +307,7 @@ function thread(body: string, author = githubActions, isResolved = false) {
   return { isResolved, comments: { nodes: [{ author, body }] } };
 }
 
-const refresh = { ...request, comment: { user: { login: "capy-ai[bot]" }, body: "/vstack refresh" } };
+const refresh = { eventName: "workflow_dispatch", event: { inputs: { pr: "3" } } };
 const completed = {
   context: "vstack / review (code quality)",
   state: "FAILURE",
@@ -380,7 +381,7 @@ test("missing or unknown reviewers cannot publish a status", async () => {
 
 test("refresh clears a resolved finding without starting reviewers or replacing the run link", async () => {
   const pages = [reviewPage([completed], [thread(root.body, githubActions, true)])];
-  const output = await run("target", { event: refresh, pages, env: { OPENAI_BASE_URL: "" } });
+  const output = await run("target", { ...refresh, pages, env: { OPENAI_BASE_URL: "" } });
   expect(output).toContain(`statuses/${pr.head.sha}`);
   expect(output).toContain(`context=${completed.context}`);
   expect(output).toContain(`target_url=${completed.targetUrl}`);
@@ -388,7 +389,7 @@ test("refresh clears a resolved finding without starting reviewers or replacing 
   expect(output).toContain("0 unresolved vstack findings");
   expect(output).not.toContain("pending");
   expect(output).not.toContain("reviewers=");
-  await expect(run("target", { event: refresh, pages, env: { DENY_STATUS: "true" } })).rejects.toThrow("denied");
+  await expect(run("target", { ...refresh, pages, env: { DENY_STATUS: "true" } })).rejects.toThrow("denied");
 });
 
 test("refresh counts reopened threads across pages and updates only changed reviewers", async () => {
@@ -401,14 +402,11 @@ test("refresh counts reopened threads across pages and updates only changed revi
   const contexts = [completed, scope];
   const finding = thread("**vstack/pr-scope** Split this.");
   const pages = [reviewPage(contexts, [thread(root.body), finding]), reviewPage(contexts, [finding])];
-  for (const body of ["/atlas refresh", "@vicatnight refresh"]) {
-    const event = { ...refresh, comment: { body } };
-    const output = await run("target", { event, pages, env: { VSTACK_NAME: "atlas" } });
-    expect(output).toContain(`context=${scope.context}`);
-    expect(output).toContain("state=failure");
-    expect(output).toContain("2 unresolved vstack findings");
-    expect(output.match(/context=/g)).toHaveLength(1);
-  }
+  const output = await run("target", { ...refresh, pages });
+  expect(output).toContain(`context=${scope.context}`);
+  expect(output).toContain("state=failure");
+  expect(output).toContain("2 unresolved vstack findings");
+  expect(output.match(/context=/g)).toHaveLength(1);
 });
 
 test("refresh never creates missing results or overwrites pending, errored or unrelated statuses", async () => {
@@ -417,11 +415,24 @@ test("refresh never creates missing results or overwrites pending, errored or un
     [{ ...completed, creator: { login: "someone" } }], [{ ...completed, targetUrl: null }],
     [{ ...completed, targetUrl: "https://github.com/other/repo/actions/runs/123" }],
   ]) {
-    expect(await run("target", { event: refresh, pages: [reviewPage(contexts)] })).toBe("");
+    expect(await run("target", { ...refresh, pages: [reviewPage(contexts)] })).toBe("");
   }
   const stale = reviewPage([completed], [], "c".repeat(40));
-  expect(await run("target", { event: refresh, pages: [stale] })).toBe("");
-  expect(await run("target", { event: refresh, target: { ...pr, state: "closed" } })).toBe("");
-  for (const event of [{ ...refresh, action: "edited" }, { ...refresh, issue: { number: 3 } }])
-    expect(await run("target", { event })).toBe("");
+  expect(await run("target", { ...refresh, pages: [stale] })).toBe("");
+  expect(await run("target", { ...refresh, target: { ...pr, state: "closed" } })).toBe("");
+});
+
+test("refresh requires a valid PR number and cannot be requested by comment", async () => {
+  for (const pr of ["", "3.5", "0", "-1", "3/foo", "1e3", "9007199254740992", undefined]) {
+    const event = { inputs: { pr } };
+    await expect(run("target", { ...refresh, event })).rejects.toThrow("PR number");
+  }
+  const event = { ...request, comment: { ...request.comment, body: "/vstack refresh" } };
+  expect(await run("target", { event })).toBe("");
+});
+
+test("an agent reporting a fix inline does not start another reviewer", async () => {
+  const comment = { ...reply.comment, user: { type: "Bot", login: "capy-ai[bot]" }, body: "Fixed in abc123." };
+  const event = { ...reply, comment };
+  expect(await run("target", { eventName: "pull_request_review_comment", event })).toBe("");
 });
