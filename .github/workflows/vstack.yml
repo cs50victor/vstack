@@ -54,6 +54,8 @@ jobs:
           sparse-checkout: scripts
           persist-credentials: false
       - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: .bun-version
       - name: Refresh checks or select reviewers
         id: route
         env:

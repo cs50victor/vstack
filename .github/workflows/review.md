@@ -90,6 +90,8 @@ safe-outputs:
     - name: Set up Bun
       # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
       uses: oven-sh/setup-bun@v2.2.0
+      with:
+        bun-version-file: vstack/.bun-version
     - name: Validate review output and add refresh instructions
       env:
         REVIEW_OUTPUT: ${{ steps.setup-agent-output-env.outputs.GH_AW_AGENT_OUTPUT }}

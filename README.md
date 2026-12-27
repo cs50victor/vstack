@@ -77,6 +77,9 @@ You can also choose **Actions → vstack → Run workflow** and enter the PR
 number on the default branch. Existing installations need the updated
 [caller](.github/agent.yml) and [event policy](REPO_ENV_SETUP.md#automatic-reviews).
 
+A refresh on the default branch can also populate the repository’s Bun cache
+for later reviews. On a cache miss, setup downloads the pinned release.
+
 Human replies to an inline finding ask the original reviewer to answer
 in that thread. Bot replies are ignored. Replies leave CI unchanged.
 A push still starts the usual automatic review.
@@ -122,8 +125,9 @@ required permissions and secrets. Explain rollback limits in the
 
 ### Verify vstack
 
-Use Bun and [gh-aw](https://github.com/github/gh-aw) v1.4.8. Edit
-[review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
+Use [the pinned Bun version](.bun-version) and
+[gh-aw v1.5.6](https://github.com/github/gh-aw/releases/tag/v1.5.6) (prerelease).
+Edit [review.md](.github/workflows/review.md) or its [rubrics](.github/workflows/shared).
 Commit the regenerated lockfile.
 
 ```sh
