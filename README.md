@@ -84,7 +84,9 @@ be able to reach your gateway’s Responses API. A missing or invalid
 each reviewer's `agent`, `detection` and `safe_outputs` jobs.
 
 The [agent](.github/workflows/review.md) can write locally with Bash but has
-read-only GitHub access and no checkout. A separate job publishes comments
+read-only GitHub access and no checkout. It can read everything its workflow
+token can access, including untrusted PRs, comments and files at any commit.
+A separate job publishes comments
 and [thread replies](scripts/verify.ts). Its rules reject approvals and change requests.
 Check [job permissions](.github/workflows/review.lock.yml) before granting OIDC access.
 
