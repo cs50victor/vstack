@@ -8,7 +8,10 @@ description: Investigate every task, including small edits and human or automate
    existing patterns as hypotheses.
 2. Trace each affected path from entry point to observable result, including
    callers, dependencies, configuration, errors and side effects. Cross
-   repository boundaries. Check planned callers against concrete evidence.
+   repository boundaries. Before choosing a migration, search for every
+   caller and verify what each uses in code, configuration or live runs.
+   Distinguish deployed callers from examples and pending changes. Record
+   where you looked and any gaps.
 3. Read the implementation, run it and check relevant logs and live state.
    Record inputs, revision and observations. For bugs, reproduce the failure
    before editing.

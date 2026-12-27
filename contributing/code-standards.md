@@ -29,8 +29,11 @@ the change it makes easier and the callers it shields.
 Validate external input at the boundary. Handle errors where recovery is
 possible. Otherwise preserve the cause and identify the failed operation.
 
-For incompatible changes, map affected callers, migration order and the
-last safe rollback point. Verify compatibility during rollout.
+When all callers can move together, update them directly and remove the
+old path. Keep compatibility only for a verified dependency, rollout
+constraint or explicit support commitment. Name what would break and
+when temporary support can end. Verify the rollout order and identify
+the last safe rollback point.
 
 ## Naming and clarity
 

@@ -15,7 +15,9 @@ style preferences and checks already automated.
 ## Caller contract
 
 Callers own triggers and access. vstack owns routing and publication.
-Preserve inputs, defaults, permissions, secrets and status semantics.
+Trace workflow references and required checks before changing inputs,
+defaults, permissions, secrets or statuses. Apply the shared
+[migration rules](contributing/code-standards.md#contracts-and-errors).
 Centralize shared decisions. Eliminate pass-through wrappers.
 
 ## Review integrity

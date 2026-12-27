@@ -10,6 +10,9 @@ For material risks, explain recovery and irreversible effects. -->
 <!--
 Every PR requires reproducible steps and observed results. Explain any gaps.
 
+For contract changes, name the callers, where you looked and how each migrates.
+If keeping the old behavior, what would break without it?
+
 For control flow, architecture or ownership changes, diagram the affected
 paths or responsibilities in Mermaid. Run `mmdc -i flow.mmd -o flow.png`
 and inspect the PNG. Attach it here and verify it renders after publishing.
