@@ -54,12 +54,13 @@ jobs:
         run: bun scripts/target.ts
 
   review:
+    name: ${{ matrix.label }}
     needs: target
     if: needs.target.outputs.reviewers != ''
     strategy:
       fail-fast: false
       matrix:
-        reviewer: ${{ fromJSON(needs.target.outputs.reviewers) }}
+        include: ${{ fromJSON(needs.target.outputs.reviewers) }}
     permissions:
       actions: read
       contents: read

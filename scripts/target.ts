@@ -51,6 +51,10 @@ if (!Number.isSafeInteger(pullRequestNumber)) process.exit(0);
 
 const reviewers = await reviewersForEvent();
 if (!reviewers.length) process.exit(0);
+const matrix = reviewers.map(reviewer => ({
+  reviewer,
+  label: reviewer.replace(/^pr-/, "PR-").replaceAll("-", " "),
+}));
 
 // Top-level comments carry only an issue and a link to the pull request.
 const pullRequest = event.pull_request ?? (await $`gh api ${pullsApi}/${pullRequestNumber}`.json());
@@ -63,7 +67,7 @@ appendFileSync(
     `number=${pullRequest.number}`,
     `base=${pullRequest.base.sha}`,
     `head=${pullRequest.head.sha}`,
-    `reviewers=${JSON.stringify(reviewers)}`,
+    `reviewers=${JSON.stringify(matrix)}`,
     "",
   ].join("\n"),
 );
