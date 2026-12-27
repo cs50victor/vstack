@@ -1,4 +1,4 @@
-{{#if inputs.reviewer == 'pr-reviewability'}}
+{{#if inputs.reviewer == 'pr-scope'}}
 Check the base contribution guide and `.github/pull_request_template.md`
 when present. Flag material violations in scope or PR structure.
 Cite the violated requirement and its impact on review or rollback.

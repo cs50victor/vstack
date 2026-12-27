@@ -1,7 +1,7 @@
 import { $ } from "bun";
 
 export function reviewerLabel(reviewer: string) {
-  return reviewer.replace(/^pr-/, "PR-").replaceAll("-", " ");
+  return reviewer.replaceAll("-", " ");
 }
 
 export function reviewContext(reviewer: string) {

@@ -83,7 +83,7 @@ async function run(
 const reviewerMatrix = [
   { reviewer: "code-quality", label: "code quality" },
   { reviewer: "evidence-checker", label: "evidence checker" },
-  { reviewer: "pr-reviewability", label: "PR reviewability" },
+  { reviewer: "pr-scope", label: "pr scope" },
 ];
 const allReviewers = `reviewers=${JSON.stringify(reviewerMatrix)}`;
 

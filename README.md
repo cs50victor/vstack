@@ -42,7 +42,7 @@ detection can send code, prompts and discussion to your gateway and incur charge
 
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
-- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
+- [pr scope](.github/workflows/shared/pr-scope.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
 
 Each reviewer posts up to five inline findings and stays silent when
 there are no new findings. A new push cancels the previous automatic review.

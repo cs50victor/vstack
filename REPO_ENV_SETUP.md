@@ -101,7 +101,7 @@ statuses on its latest commit and require the observed names.
 
 - `vstack / review (code quality)`
 - `vstack / review (evidence checker)`
-- `vstack / review (PR reviewability)`
+- `vstack / review (pr scope)`
 
 Verify effective rules and report pending checks, missing permissions
 or plan restrictions. Leave unrelated settings unchanged.

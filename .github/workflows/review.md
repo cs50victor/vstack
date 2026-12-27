@@ -55,7 +55,7 @@ inlined-imports: true
 imports:
   - shared/code-quality.md
   - shared/evidence-checker.md
-  - shared/pr-reviewability.md
+  - shared/pr-scope.md
 safe-outputs:
   github-token: ${{ secrets.GITHUB_TOKEN }}
   activation-comments: false
