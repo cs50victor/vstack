@@ -37,8 +37,9 @@ For docs, link the rendered page or show the result of following the instruction
 Check only what you verified.
 -->
 
-checks
-- [ ] Verified the change end to end.
-- [ ] Checked existing implementations and available libraries.
-- [ ] Verified claims against actual behavior.
-- [ ] Reviewed the complete diff.
+## Attestation
+
+- [ ] I verified the change end to end.
+- [ ] I checked existing implementations and available libraries.
+- [ ] I verified my claims and disclosed any gaps.
+- [ ] I reviewed the complete diff.
