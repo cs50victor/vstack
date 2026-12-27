@@ -57,14 +57,23 @@ open findings. Follow the status link for the full Actions run.
 [Unresolved threads](scripts/update-review-status.ts) count even on outdated
 lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
 GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
-for resolving or reopening threads. Push or post `/vstack review` to refresh
-the status. Both rerun all reviewers and use tokens.
+for resolving or reopening threads.
 
 ## Commands and replies
 
-Set the optional Actions variable `VSTACK_NAME` to `atlas` to use `/atlas review`.
-The alias `@vicatnight review` also works. Set `VSTACK_MODEL` to override
-the default `gpt-6.3-astra`.
+After resolving or reopening threads, post `/vstack refresh` once as a
+top-level PR comment. It recounts open findings on the current commit and
+updates only changed reviewer statuses. It skips missing, pending and
+errored reviews and uses no model tokens. Use `/vstack review` to rerun
+all reviewers.
+
+Agents need a comment that triggers `issue_comment`. GitHub [suppresses
+workflow events](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow)
+for comments posted with the workflow’s own `GITHUB_TOKEN`.
+
+Set the optional Actions variable `VSTACK_NAME` to `atlas` to use `/atlas review`
+and `/atlas refresh`. Both commands also accept `@vicatnight` as the prefix.
+Set `VSTACK_MODEL` to override the default `gpt-6.3-astra`.
 
 Reply directly to a vstack inline finding. A fresh session reads
 the thread and current code, then answers there. Replies leave CI unchanged.

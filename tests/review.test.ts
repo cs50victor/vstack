@@ -73,6 +73,7 @@ async function run(
       },
     });
     if (!result.success) throw new Error(result.stderr.toString());
+    if (job === "verify") return await Bun.file(join(cwd, "result.json")).text();
     const outputs = Bun.file(join(cwd, "outputs"));
     return (await outputs.exists()) ? await outputs.text() : "";
   } finally {
@@ -126,7 +127,7 @@ test("ignore unrelated, stale, closed or ambiguous CI runs", async () => {
   expect(await run("target", { eventName: "workflow_run", event: { ...event, action: "completed" }, target: [pr] })).toBe("");
 });
 
-test("commands refresh reviewer checks but inline replies leave them alone", async () => {
+test("review commands mark checks pending but inline replies leave them alone", async () => {
   expect(await run("target")).toContain("context=vstack / review (code quality)");
   const output = await run("target", { eventName: "pull_request_review_comment", event: reply });
   expect(output).toContain("code-quality");
@@ -224,7 +225,7 @@ test("a follow-up stays in the original thread, even on the same PR", async () =
   const env = { THREAD_ID: "42" };
   const answer = { type: "reply_to_pull_request_review_comment", comment_id: 42, body: "Fixed." };
   const finding = { type: "create_pull_request_review_comment", body: root.body };
-  await run("verify", { items: [answer], env });
+  expect(JSON.parse(await run("verify", { items: [answer], env })).items).toEqual([answer]);
   for (const item of [finding, { ...answer, comment_id: 43 }])
     await expect(run("verify", { items: [item], env })).rejects.toThrow("thread");
   await expect(run("verify", { items: [answer] })).rejects.toThrow("thread");
@@ -288,7 +289,13 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
 
 test("a finding must identify the assigned reviewer before publication", async () => {
   const finding = { type: "create_pull_request_review_comment", body: root.body };
-  await run("verify", { items: [finding] });
+  for (const name of ["", "atlas"]) {
+    const output = await run("verify", { items: [finding], env: { VSTACK_NAME: name } });
+    const [published] = JSON.parse(output).items;
+    expect(published.body).toStartWith(root.body);
+    expect(published.body).toContain(`/${name || "vstack"} refresh`);
+    expect(published.body).toContain("top-level PR comment");
+  }
   for (const body of ["Fix this", "**vstack/evidence-checker** Fix this"]) {
     await expect(run("verify", { items: [{ ...finding, body }] })).rejects.toThrow("reviewer");
   }
@@ -299,16 +306,28 @@ function thread(body: string, author = githubActions, isResolved = false) {
   return { isResolved, comments: { nodes: [{ author, body }] } };
 }
 
+const refresh = { ...request, comment: { user: { login: "capy-ai[bot]" }, body: "/vstack refresh" } };
+const completed = {
+  context: "vstack / review (code quality)",
+  state: "FAILURE",
+  description: "1 unresolved vstack finding",
+  targetUrl: "https://github.com/owner/repo/actions/runs/456",
+  creator: { login: "github-actions" },
+};
+
+function reviewPage(contexts: unknown[], nodes: unknown[] = [], headRefOid = pr.head.sha) {
+  const object = { status: { contexts } };
+  const pullRequest = { state: "OPEN", headRefOid, reviewThreads: { nodes } };
+  return { data: { repository: { object, pullRequest } } };
+}
+
 function checkFindings(
   threadPages: ReturnType<typeof thread>[][],
   previous?: { targetUrl: string },
   env: Record<string, string> = {},
 ) {
-  const object = { status: previous ? { context: previous } : null };
-  const pages = threadPages.map((nodes) => {
-    const pullRequest = { state: "OPEN", reviewThreads: { nodes } };
-    return { data: { repository: { object, pullRequest } } };
-  });
+  const contexts = previous ? [{ ...completed, ...previous }] : [];
+  const pages = threadPages.map(nodes => reviewPage(contexts, nodes));
   return run("update-review-status", { pages, env: { PR_NUMBER: "3", REVIEWED_HEAD: pr.head.sha, REVIEW_RESULT: "success", ...env } });
 }
 
@@ -357,4 +376,52 @@ test("an incomplete review reports an error without overwriting a newer run", as
 test("missing or unknown reviewers cannot publish a status", async () => {
   for (const reviewer of ["", "unknown"])
     await expect(checkFindings([[]], undefined, { REVIEWER: reviewer })).rejects.toThrow("reviewer");
+});
+
+test("refresh clears a resolved finding without starting reviewers or replacing the run link", async () => {
+  const pages = [reviewPage([completed], [thread(root.body, githubActions, true)])];
+  const output = await run("target", { event: refresh, pages, env: { OPENAI_BASE_URL: "" } });
+  expect(output).toContain(`statuses/${pr.head.sha}`);
+  expect(output).toContain(`context=${completed.context}`);
+  expect(output).toContain(`target_url=${completed.targetUrl}`);
+  expect(output).toContain("state=success");
+  expect(output).toContain("0 unresolved vstack findings");
+  expect(output).not.toContain("pending");
+  expect(output).not.toContain("reviewers=");
+  await expect(run("target", { event: refresh, pages, env: { DENY_STATUS: "true" } })).rejects.toThrow("denied");
+});
+
+test("refresh counts reopened threads across pages and updates only changed reviewers", async () => {
+  const scope = {
+    ...completed,
+    context: "vstack / review (pr scope)",
+    state: "SUCCESS",
+    description: "0 unresolved vstack findings",
+  };
+  const contexts = [completed, scope];
+  const finding = thread("**vstack/pr-scope** Split this.");
+  const pages = [reviewPage(contexts, [thread(root.body), finding]), reviewPage(contexts, [finding])];
+  for (const body of ["/atlas refresh", "@vicatnight refresh"]) {
+    const event = { ...refresh, comment: { body } };
+    const output = await run("target", { event, pages, env: { VSTACK_NAME: "atlas" } });
+    expect(output).toContain(`context=${scope.context}`);
+    expect(output).toContain("state=failure");
+    expect(output).toContain("2 unresolved vstack findings");
+    expect(output.match(/context=/g)).toHaveLength(1);
+  }
+});
+
+test("refresh never creates missing results or overwrites pending, errored or unrelated statuses", async () => {
+  for (const contexts of [
+    [], [{ ...completed, state: "PENDING" }], [{ ...completed, state: "ERROR" }],
+    [{ ...completed, creator: { login: "someone" } }], [{ ...completed, targetUrl: null }],
+    [{ ...completed, targetUrl: "https://github.com/other/repo/actions/runs/123" }],
+  ]) {
+    expect(await run("target", { event: refresh, pages: [reviewPage(contexts)] })).toBe("");
+  }
+  const stale = reviewPage([completed], [], "c".repeat(40));
+  expect(await run("target", { event: refresh, pages: [stale] })).toBe("");
+  expect(await run("target", { event: refresh, target: { ...pr, state: "closed" } })).toBe("");
+  for (const event of [{ ...refresh, action: "edited" }, { ...refresh, issue: { number: 3 } }])
+    expect(await run("target", { event })).toBe("");
 });

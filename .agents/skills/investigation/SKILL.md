@@ -40,3 +40,8 @@ Verify the diagnosis and proposed remedy independently.
 - **Unresolved:** Identify missing evidence or clarify intent before editing.
 
 Reply in the original thread only when authorized.
+
+After resolving or reopening vstack threads, post `/vstack refresh` once
+as a top-level PR comment for the batch. Use the repo’s command prefix
+if customized. Verify the affected checks. Use `/vstack review` only
+when you need a new review.
