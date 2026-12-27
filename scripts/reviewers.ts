@@ -1,4 +1,4 @@
-export const allReviewers = ["bug-catcher", "code-quality", "evidence-checker", "pr-reviewability"];
+export const allReviewers = ["code-quality", "evidence-checker", "pr-scope"];
 
 export function reviewerFromBody(body: string) {
   return allReviewers.find((reviewer) => body.startsWith(`**vstack/${reviewer}**`));

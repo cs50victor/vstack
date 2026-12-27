@@ -1,15 +1,17 @@
 import { $ } from "bun";
-import { reviewerFromBody } from "./reviewers";
+import { postStatus, reviewContext, runUrl } from "./reviewer-status";
+import { allReviewers, reviewerFromBody } from "./reviewers";
 
-const { GITHUB_REPOSITORY, PR_NUMBER, REVIEWED_HEAD, REVIEWS_COMPLETE } = process.env;
+const { GITHUB_REPOSITORY, PR_NUMBER, REVIEWED_HEAD, REVIEWER, REVIEW_RESULT } = process.env;
 const [owner, repo] = GITHUB_REPOSITORY!.split("/");
-const context = "vstack / findings";
+if (!REVIEWER || !allReviewers.includes(REVIEWER)) throw new Error("Missing or unknown reviewer");
+const context = reviewContext(REVIEWER);
 
 const query = `
   query($owner: String!, $repo: String!, $number: Int!, $head: GitObjectID!, $context: String!, $endCursor: String) {
     repository(owner: $owner, name: $repo) {
       object(oid: $head) {
-        ... on Commit { status { context(name: $context) { state description } } }
+        ... on Commit { status { context(name: $context) { targetUrl } } }
       }
       pullRequest(number: $number) {
         state
@@ -36,7 +38,7 @@ function isOpenFinding(thread: ReviewThread): boolean {
     !thread.isResolved &&
     root?.author?.__typename === "Bot" &&
     root.author.login === "github-actions" &&
-    reviewerFromBody(root.body) !== undefined
+    reviewerFromBody(root.body) === REVIEWER
   );
 }
 
@@ -48,23 +50,23 @@ async function refreshFindings(number: string, head: string) {
   if (repository.pullRequest.state !== "OPEN") return;
 
   const previous = repository.object?.status?.context;
+  // A newer manual run can own the same reviewer status on this commit.
+  if (previous?.targetUrl && previous.targetUrl !== runUrl) return;
+  if (REVIEW_RESULT !== "success") {
+    await postStatus(head, context, "error", "Review did not complete");
+    return;
+  }
   let count = 0;
   for (const page of pages) {
     const threads: ReviewThread[] = page.data.repository.pullRequest.reviewThreads.nodes;
     count += threads.filter(isOpenFinding).length;
   }
 
-  // Individual reviewers can flag findings. Only the final job can clear them.
-  if (!count && REVIEWS_COMPLETE !== "true") return;
-
   const state = count ? "failure" : "success";
   const description = `${count} unresolved vstack finding${count === 1 ? "" : "s"}`;
-  if (previous?.state === state.toUpperCase() && previous.description === description) return;
 
   console.log(`PR #${number} at ${head}: ${description}`);
-  const filesUrl = `https://github.com/${GITHUB_REPOSITORY}/pull/${number}/files`;
-  await $`gh api repos/${GITHUB_REPOSITORY}/statuses/${head} --silent \
-    -f state=${state} -f context=${context} -f description=${description} -f target_url=${filesUrl}`;
+  await postStatus(head, context, state, description);
 }
 
 if (!PR_NUMBER || !REVIEWED_HEAD) throw new Error("Missing PR number or reviewed commit");

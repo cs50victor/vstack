@@ -53,10 +53,9 @@ network:
   allowed: [defaults, github]
 inlined-imports: true
 imports:
-  - shared/bug-catcher.md
   - shared/code-quality.md
   - shared/evidence-checker.md
-  - shared/pr-reviewability.md
+  - shared/pr-scope.md
 safe-outputs:
   github-token: ${{ secrets.GITHUB_TOKEN }}
   activation-comments: false
@@ -79,7 +78,7 @@ safe-outputs:
     max: 1
     target: ${{ inputs.number }}
   steps:
-    - &checkout-vstack
+    - name: Check out the verifier
       # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
       uses: actions/checkout@v7.0.1
       with:
@@ -88,7 +87,7 @@ safe-outputs:
         path: vstack
         sparse-checkout: scripts
         persist-credentials: false
-    - &setup-bun
+    - name: Set up Bun
       # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
       uses: oven-sh/setup-bun@v2.2.0
     - name: Check reviewer labels and reply threads
@@ -97,33 +96,19 @@ safe-outputs:
         THREAD_ID: ${{ inputs.thread }}
         REVIEWER: ${{ inputs.reviewer }}
       run: bun vstack/scripts/verify.ts
-jobs:
-  flag_findings:
-    needs: [detection, safe_outputs]
-    if: inputs.thread == '0'
-    runs-on: ubuntu-slim
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    # gh-aw: ignore[action-pin] -- The compiler pins both shared actions in review.lock.yml.
-    steps:
-      - *checkout-vstack
-      - *setup-bun
-      - name: Flag open findings without waiting for other reviewers
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ inputs.number }}
-          REVIEWED_HEAD: ${{ inputs.head }}
-        run: bun vstack/scripts/update-review-status.ts
 ---
 
 ## Assignment
 
 Review PR #${{ inputs.number }} as **${{ inputs.reviewer }}**.
-Use read-only `gh` via Bash (`--repo ${{ github.repository }}`, no checkout).
-Inspect the PR diff (${{ inputs.base }}...${{ inputs.head }}), surrounding
-code and threads. If blocked, call report_incomplete and stop.
+Use read-only `gh` via Bash without checkout. The proxy rejects some
+`gh pr view` field combinations. Use REST instead, with
+`repo=repos/${{ github.repository }}` and `pr=$repo/pulls/${{ inputs.number }}`.
+Read `gh api "$pr"` for the description and revisions. Use `gh api --paginate`
+on `"$pr/files"`, `"$pr/comments"` and `"$repo/issues/${{ inputs.number }}/comments"`
+for patches, inline threads and discussion. Inspect the surrounding code
+at ${{ inputs.base }} and ${{ inputs.head }}. If a required read is blocked,
+call report_incomplete and stop.
 
 Find the caller's contribution guide at the PR base. List the root with
 `gh api "repos/${{ github.repository }}/contents?ref=${{ inputs.base }}" --jq 'map(.path)'`.

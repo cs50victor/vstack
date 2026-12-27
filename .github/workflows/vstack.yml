@@ -12,8 +12,16 @@ permissions: {}
 
 # Only a newer PR update should cancel an automatic review. Comments run separately.
 concurrency:
-  group: vstack-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.comment.id || github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request_target' || github.event_name == 'pull_request' }}
+  group: >-
+    vstack-${{ github.workflow }}-${{ github.event_name }}-${{
+      github.event.comment.id || github.event.pull_request.number ||
+      github.event.workflow_run.pull_requests[0].number ||
+      (github.event.workflow_run.head_repository.id &&
+        format('{0}-{1}', github.event.workflow_run.head_repository.id, github.event.workflow_run.head_branch)) ||
+      github.run_id }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request_target' || github.event_name == 'pull_request' ||
+        github.event.workflow_run.event == 'pull_request' }}
 
 jobs:
   target:
@@ -21,6 +29,7 @@ jobs:
       github.run_attempt == 1 && (
         github.event_name == 'pull_request_target' ||
         github.event_name == 'pull_request' ||
+        github.event.workflow_run.event == 'pull_request' ||
         (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
           (startsWith(github.event.comment.body, '/') || startsWith(github.event.comment.body, '@vicatnight'))) ||
         (github.event_name == 'pull_request_review_comment' && github.event.comment.in_reply_to_id)
@@ -29,6 +38,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      statuses: write
     outputs:
       number: ${{ steps.route.outputs.number }}
       api_path: ${{ steps.route.outputs.api_path }}
@@ -36,15 +46,13 @@ jobs:
       head: ${{ steps.route.outputs.head }}
       reviewers: ${{ steps.route.outputs.reviewers }}
     steps:
-      - &checkout-vstack
-        uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           repository: ${{ job.workflow_repository }}
           ref: ${{ job.workflow_sha }}
           sparse-checkout: scripts
           persist-credentials: false
-      - &setup-bun
-        uses: oven-sh/setup-bun@v2.2.0
+      - uses: oven-sh/setup-bun@v2.2.0
       - name: Select reviewers for this event
         id: route
         env:
@@ -54,12 +62,13 @@ jobs:
         run: bun scripts/target.ts
 
   review:
+    name: ${{ matrix.label }}
     needs: target
     if: needs.target.outputs.reviewers != ''
     strategy:
       fail-fast: false
       matrix:
-        reviewer: ${{ fromJSON(needs.target.outputs.reviewers) }}
+        include: ${{ fromJSON(needs.target.outputs.reviewers) }}
     permissions:
       actions: read
       contents: read
@@ -67,7 +76,7 @@ jobs:
       issues: write
       pull-requests: write
       statuses: write
-    uses: ./.github/workflows/review.lock.yml
+    uses: ./.github/workflows/reviewer.yml
     with:
       api_path: ${{ needs.target.outputs.api_path }}
       reviewer: ${{ matrix.reviewer }}
@@ -78,22 +87,3 @@ jobs:
     secrets:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       GH_AW_DEFAULT_OTLP_HEADERS: ${{ secrets.GH_AW_DEFAULT_OTLP_HEADERS }}
-
-  findings:
-    needs: [target, review]
-    if: ${{ !github.event.comment.in_reply_to_id }}
-    runs-on: ubuntu-slim
-    permissions:
-      contents: read
-      pull-requests: read
-      statuses: write
-    steps:
-      - *checkout-vstack
-      - *setup-bun
-      - name: Finalize the findings status after all reviewers finish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ needs.target.outputs.number }}
-          REVIEWED_HEAD: ${{ needs.target.outputs.head }}
-          REVIEWS_COMPLETE: "true"
-        run: bun scripts/update-review-status.ts

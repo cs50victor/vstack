@@ -23,43 +23,42 @@
    in your repository. Split the copied files, dev tools, hooks and CI into
    focused PRs. Start with `<type>: setup (1/n) <summary>`, replacing `n`
    with the number of PRs this repository needs.
-6. For automatic reviews in public repositories, [allow `pull_request_target`](REPO_ENV_SETUP.md#automatic-reviews)
-   for `.github/workflows/agent.yml` under **Settings → Actions → Policies**.
+6. [Match the CI workflow name and event policy](REPO_ENV_SETUP.md#automatic-reviews).
 7. Merge the setup PRs in order. Open a new PR without commenting.
-   In **Actions → vstack**, verify that `pull_request_target` starts all
-   four reviewers automatically.
-8. Once `vstack / findings` passes on the PR's latest commit, require it
-   in branch protection. Use `/vstack review` only for a manual rerun.
+   Check that each reviewer appears once on the latest commit. Open the
+   run in **Actions → vstack** to inspect individual jobs.
+8. Require the reviewer statuses in branch protection once verified.
+   Use `/vstack review` for a manual rerun.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
 for controlled updates.
 
 Any contributor can request a review. Restrict access with `jobs.review.if`. Remove
-`pull_request_target` for manual reviews only. Fork reviews use base repository
+`workflow_run` for manual reviews only. Fork reviews use base repository
 credentials. Keep fork code out of this privileged workflow. Review and threat
 detection can send code, prompts and discussion to your gateway and incur charges.
 
 ## What gets reviewed
 
-- [Bug catcher](.github/workflows/shared/bug-catcher.md) checks for incorrect results, races and missed errors.
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
-- [PR reviewability](.github/workflows/shared/pr-reviewability.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
+- [pr scope](.github/workflows/shared/pr-scope.md) flags unrelated changes and names that obscure important behavior. There is no size cutoff.
 
 Each reviewer posts up to five inline findings and stays silent when
 there are no new findings. A new push cancels the previous automatic review.
 
 ## What fails CI
 
-Require `vstack / findings` in branch rules to block merges. The workflow
-can pass while this status is red. Any reviewer can flag open findings
-immediately. Only a full review with no open findings can turn the status green.
+Each reviewer posts one commit status, such as `vstack / review (code quality)`.
+It stays pending through publication and the final workflow result. An incomplete
+review reports an error. A completed review fails if that reviewer still has
+open findings. Follow the status link for the full Actions run.
 
 [Unresolved threads](scripts/update-review-status.ts) count even on outdated
 lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
 GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
 for resolving or reopening threads. Push or post `/vstack review` to refresh
-the status. Both rerun all four reviewers and use tokens.
+the status. Both rerun all reviewers and use tokens.
 
 ## Commands and replies
 
@@ -72,10 +71,10 @@ the thread and current code, then answers there. Replies leave CI unchanged.
 
 ## Troubleshooting
 
-If `/vstack review` works but opening a PR starts no jobs, check the
-`pull_request_target` run in **Actions → vstack**. If GitHub reports an
-event restriction, [check the policy](REPO_ENV_SETUP.md#automatic-reviews)
-and push a new commit to trigger a fresh run.
+If automatic reviews are missing, check that GitHub requested the named
+PR workflow and [allowed the event](REPO_ENV_SETUP.md#automatic-reviews).
+A merge conflict or skipped CI can prevent that request. Re-running CI does
+not emit another `requested` event. Use `/vstack review` instead.
 
 In **Actions → vstack**, check [event routing](scripts/target.ts) first.
 Reruns, edited comments and closed PRs are skipped. GitHub-hosted runners must
