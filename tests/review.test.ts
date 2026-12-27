@@ -202,6 +202,13 @@ test("caller grants the compiled jobs' permissions while Codex stays read-only",
   expect(example.on.schedule).toBeUndefined();
   expect(example.on.workflow_dispatch).toBeUndefined();
   expect(Object.values(compiled.jobs.agent.permissions!)).not.toContain("write");
+  const policy = compiled.jobs.agent.steps?.find(step => step.env?.CLI_PROXY_POLICY)
+    ?.env?.CLI_PROXY_POLICY;
+  if (!policy) throw new Error("Missing reviewer CLI proxy policy");
+  expect(JSON.parse(policy)["allow-only"]).toMatchObject({
+    repos: "all",
+    "min-integrity": "none",
+  });
   const publisherConfig = compiled.jobs.safe_outputs.steps
     ?.map(step => step.env?.GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG)
     .find(Boolean);

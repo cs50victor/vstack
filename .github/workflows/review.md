@@ -47,6 +47,8 @@ tools:
   edit: false
   github:
     mode: gh-proxy
+    allowed-repos: all
+    min-integrity: none
 network:
   allowed: [defaults, github]
 inlined-imports: true
@@ -134,7 +136,7 @@ or hits the 1,000-entry limit without resolving a candidate, report
 incomplete and stop. Never interpret a denied read as absence.
 
 Read the selected guide and relevant in-repo links at the same commit:
-`gh api "repos/${{ github.repository }}/contents/PATH?ref=${{ inputs.base }}" -H "Accept: application/vnd.github.raw+json"`.
+`gh api "repos/${{ github.repository }}/contents/PATH?ref=${{ inputs.base }}" --jq '.content | @base64d'`.
 Use defaults where guidance is absent. Apply stricter or more specific
 local standards within your review role.
 
