@@ -11,7 +11,6 @@ For any unverified claim, name the blocker and what remains unknown.
 | Performance | Baseline, result and delta with units under identical conditions. |
 | Fix | Same reproduction fails before and passes after. |
 | Behavior or API | Inputs, expected and actual results, including a boundary or failure case. |
-| Contract change | Where you searched, which callers rely on the old behavior, and how each migrates. Justify any compatibility path with a concrete constraint. |
 | Docs | Rendered page or walkthrough results. |
 
 ## Tests

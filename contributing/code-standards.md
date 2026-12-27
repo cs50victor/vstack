@@ -31,9 +31,9 @@ possible. Otherwise preserve the cause and identify the failed operation.
 
 When all callers can move together, update them directly and remove the
 old path. Keep compatibility only for a verified dependency, rollout
-constraint or explicit support commitment. Name what would break and
-when temporary support can end. Verify the rollout order and identify
-the last safe rollback point.
+constraint or explicit support commitment. Verify what would break
+without it and when temporary support can end. Check the rollout order
+and identify the last safe rollback point.
 
 ## Naming and clarity
 

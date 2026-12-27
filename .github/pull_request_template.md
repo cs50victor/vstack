@@ -3,15 +3,13 @@
 ## Why:
 
 <!-- Who is affected, what changes and why? Note configuration dependencies.
+Mention caller constraints only when they change the design, rollout or ability to ship.
 For material risks, explain recovery and irreversible effects. -->
 
 ## Evidence:
 
 <!--
 Every PR requires reproducible steps and observed results. Explain any gaps.
-
-For contract changes, name the callers, where you looked and how each migrates.
-If keeping the old behavior, what would break without it?
 
 For control flow, architecture or ownership changes, diagram the affected
 paths or responsibilities in Mermaid. Run `mmdc -i flow.mmd -o flow.png`
@@ -40,7 +38,7 @@ Check only what you verified.
 -->
 
 checks
-- [ ] Traced affected callers and dependencies end to end.
+- [ ] Verified the change end to end.
 - [ ] Checked existing implementations and available libraries.
 - [ ] Verified claims against actual behavior.
 - [ ] Reviewed the complete diff.
