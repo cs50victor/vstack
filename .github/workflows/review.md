@@ -24,6 +24,7 @@ on:
     secrets:
       OPENAI_API_KEY:
         required: true
+  # gh-aw: ignore[untrusted-roles-detection] -- Keep fork and bot reviews. A separate job validates comment targets, but untrusted text can still influence replies.
   roles: all
 concurrency:
   group: vstack-${{ github.run_id }}-${{ inputs.reviewer }}
@@ -35,6 +36,8 @@ permissions:
   issues: read
 checkout: false
 timeout-minutes: 20
+max-daily-ai-credits: -1
+max-ai-credits: -1
 engine:
   id: codex
   env:
@@ -57,6 +60,7 @@ imports:
   - shared/evidence-checker.md
   - shared/pr-scope.md
 safe-outputs:
+  threat-detection: false
   github-token: ${{ secrets.GITHUB_TOKEN }}
   activation-comments: false
   report-failure-as-issue: false
@@ -90,6 +94,8 @@ safe-outputs:
     - name: Set up Bun
       # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
       uses: oven-sh/setup-bun@v2.2.0
+      with:
+        bun-version-file: vstack/.bun-version
     - name: Validate review output and add refresh instructions
       env:
         REVIEW_OUTPUT: ${{ steps.setup-agent-output-env.outputs.GH_AW_AGENT_OUTPUT }}
