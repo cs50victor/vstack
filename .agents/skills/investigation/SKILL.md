@@ -40,3 +40,10 @@ Verify the diagnosis and proposed remedy independently.
 - **Unresolved:** Identify missing evidence or clarify intent before editing.
 
 Reply in the original thread only when authorized.
+
+For vstack findings, reply with the fix and evidence before resolving.
+Leave unverified findings open. After resolving or reopening threads,
+run `gh workflow run agent.yml -R OWNER/REPO -f pr=NUMBER` once for the
+whole batch in the base repository. Verify the affected checks. If you
+lack Actions write access, report that the refresh is still pending.
+Do not post a refresh comment or request a new AI review.

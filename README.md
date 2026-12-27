@@ -57,17 +57,33 @@ open findings. Follow the status link for the full Actions run.
 [Unresolved threads](scripts/update-review-status.ts) count even on outdated
 lines if `github-actions[bot]` opened them with a [vstack label](scripts/reviewers.ts).
 GitHub Actions has no [trigger](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
-for resolving or reopening threads. Push or post `/vstack review` to refresh
-the status. Both rerun all reviewers and use tokens.
+for resolving or reopening threads.
 
 ## Commands and replies
 
-Set the optional Actions variable `VSTACK_NAME` to `atlas` to use `/atlas review`.
-The alias `@vicatnight review` also works. Set `VSTACK_MODEL` to override
-the default `gpt-6.3-astra`.
+1. Fix and verify the finding. Reply in the original thread, then resolve it.
+2. After resolving or reopening threads, run this once for the whole batch
+   with Actions write access in the base repository.
 
-Reply directly to a vstack inline finding. A fresh session reads
-the thread and current code, then answers there. Replies leave CI unchanged.
+   ```sh
+   gh workflow run agent.yml -R OWNER/REPO -f pr=NUMBER
+   ```
+
+3. Verify the affected checks. The script counts open findings on the latest
+   commit and updates only changed results. It skips missing, pending and
+   errored reviews. It posts no comments and runs no AI reviewers.
+
+You can also choose **Actions → vstack → Run workflow** and enter the PR
+number on the default branch. Existing installations need the updated
+[caller](.github/agent.yml) and [event policy](REPO_ENV_SETUP.md#automatic-reviews).
+
+Human replies to an inline finding ask the original reviewer to answer
+in that thread. Bot replies are ignored. Replies leave CI unchanged.
+A push still starts the usual automatic review.
+
+Post `/vstack review` or `@vicatnight review` to rerun all reviewers.
+Set `VSTACK_NAME` to `atlas` to use `/atlas review`. Set `VSTACK_MODEL`
+to override the default `gpt-6.3-astra`.
 
 ## Troubleshooting
 

@@ -2,6 +2,7 @@ import { appendFileSync } from "node:fs";
 import { $ } from "bun";
 import { postStatus, reviewContext, reviewerLabel } from "./reviewer-status";
 import { allReviewers, reviewerFromBody } from "./reviewers";
+import { updateReviewStatus } from "./update-review-status";
 
 const env = process.env;
 const event = await Bun.file(env.GITHUB_EVENT_PATH!).json();
@@ -29,6 +30,7 @@ async function reviewersForEvent() {
     case "pull_request_review_comment": {
       const rootCommentId = event.comment.in_reply_to_id;
       if (event.action !== "created" || !Number.isSafeInteger(rootCommentId)) return [];
+      if (event.comment.user.type === "Bot") return [];
       const rootComment = await $`gh api ${pullsApi}/comments/${rootCommentId}`.json();
       if (rootComment.user.login !== "github-actions[bot]") return [];
       if (rootComment.pull_request_url !== event.pull_request.url) return [];
@@ -57,11 +59,15 @@ type PullRequest = {
   base: { sha: string };
 };
 
+async function getPullRequest(number: number): Promise<PullRequest> {
+  return await $`gh api ${pullsApi}/${number}`.json();
+}
+
 async function findPullRequest(): Promise<PullRequest | undefined> {
   if (env.GITHUB_EVENT_NAME !== "workflow_run") {
     const number = event.pull_request?.number ?? event.issue?.number;
     if (!Number.isSafeInteger(number)) return;
-    return event.pull_request ?? (await $`gh api ${pullsApi}/${number}`.json());
+    return event.pull_request ?? getPullRequest(number);
   }
 
   // Fork runs can omit pull_requests. Match the live head before posting anything.
@@ -75,6 +81,14 @@ async function findPullRequest(): Promise<PullRequest | undefined> {
     pr.head.repo?.id === run.head_repository.id && (!numbers.length || numbers.includes(pr.number))
   );
   if (matches.length === 1) return matches[0];
+}
+
+if (env.GITHUB_EVENT_NAME === "workflow_dispatch") {
+  const input = event.inputs?.pr;
+  if (!/^[1-9]\d*$/.test(input) || !Number.isSafeInteger(Number(input))) throw new Error("Invalid PR number");
+  const pr = await getPullRequest(Number(input));
+  if (pr.state === "open") await updateReviewStatus(pr.number, pr.head.sha, { kind: "refresh" });
+  process.exit(0);
 }
 
 const reviewers = await reviewersForEvent();

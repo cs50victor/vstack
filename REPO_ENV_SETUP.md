@@ -87,9 +87,16 @@ commit before publishing. Skip stale or ambiguous matches.
 
 Check **Settings → Actions → Policies** for restrictions on
 `.github/workflows/agent.yml`. If restricted, allow `workflow_run`,
-`issue_comment` and `pull_request_review_comment` for this file only.
+`issue_comment`, `pull_request_review_comment` and `workflow_dispatch`
+for this file only.
 Keep the old event allowed until the new caller lands. Verify the saved
 scope and events. Leave unrelated policies unchanged.
+
+For an existing installation, copy the `workflow_dispatch` trigger and its
+required `pr` input from the [caller](.github/agent.yml) to the default
+branch. Verify a [refresh](README.md#commands-and-replies) on an open PR.
+Only the target job should run. The person or app starting the refresh
+needs Actions write access in the base repository.
 
 ### Branch protection
 
