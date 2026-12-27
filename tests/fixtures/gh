@@ -2,9 +2,12 @@
 set -eu
 
 case "$*" in
+  "api repos/owner/repo/commits/"*"/pulls --paginate --slurp") echo '['; cat pr.json; echo ']' ;;
   "api repos/owner/repo/pulls/3") cat pr.json ;;
   "api repos/owner/repo/pulls/comments/42") cat root.json ;;
   "api graphql --paginate --slurp "*) cat pages.json ;;
-  "api repos/owner/repo/statuses/"*) printf '%s\n' "$@" >> outputs ;;
+  "api repos/owner/repo/statuses/"*)
+    if [[ ${DENY_STATUS:-} == true ]]; then echo "denied" >&2; exit 1; fi
+    printf '%s\n' "$@" >> outputs ;;
   *) echo "Unexpected gh invocation: $*" >&2; exit 1 ;;
 esac

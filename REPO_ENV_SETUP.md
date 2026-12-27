@@ -75,34 +75,38 @@ gh api repos/OWNER/REPO --jq '{
 
 ### Automatic reviews
 
-GitHub [blocks `pull_request_target` by default](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)
-in public repositories. Skip this policy change for private, internal
-or manual-only setups. Fork reviews use repository secrets.
-Verify the caller never runs PR code with those credentials.
+Use a CI workflow that runs on every `pull_request`. In the caller,
+replace `CI` in `workflows: [CI]` with its exact workflow name.
+[The requested event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
+starts reviews alongside CI on the default branch. This keeps internal jobs
+off the PR. Do not also trigger reviews on `pull_request_target`.
 
-1. Check **Settings → Actions → Policies** or run
-   `gh api --paginate repos/OWNER/REPO/actions/policies`. Reuse a matching
-   [event policy](https://docs.github.com/en/actions/how-tos/administer/control-workflow-execution).
-   Report conflicting restrictions without weakening them.
-2. If needed, create an **Active** policy scoped only to
-   `.github/workflows/agent.yml`. Under **Restrict events**, allow all three
-   caller events so automatic reviews, commands and replies keep working.
-   - `pull_request_target` for opening, reopening and updating PRs
-   - `issue_comment` for `/vstack review`
-   - `pull_request_review_comment` for inline replies
-3. Verify the scope, enforcement and events in the saved policy. For a
-   repository policy, run `gh api repos/OWNER/REPO/actions/policies/POLICY_ID`
-   with the saved policy ID.
+The review workflow has repository secrets even for forks. Never run PR code
+or consume CI artifacts in it. Match the open PR, head repository, branch and
+commit before publishing. Skip stale or ambiguous matches.
+
+Check **Settings → Actions → Policies** for restrictions on
+`.github/workflows/agent.yml`. If restricted, allow `workflow_run`,
+`issue_comment` and `pull_request_review_comment` for this file only.
+Keep the old event allowed until the new caller lands. Verify the saved
+scope and events. Leave unrelated policies unchanged.
 
 ### Branch protection
 
 Protect the default branch against direct pushes. Require PRs and passing CI
 using observed check names that run on every PR.
 
-After the caller lands on the default branch, open a new PR without posting
-`/vstack review`. Verify that `pull_request_target` starts all four reviewers
-automatically. A comment-triggered run cannot verify this. Once
-`vstack / findings` passes on the latest PR commit, require it on the default branch.
+After the caller lands, open a fresh PR without commenting. Verify four
+statuses on its latest commit and require the observed names.
+
+- `vstack / review (bug catcher)`
+- `vstack / review (code quality)`
+- `vstack / review (evidence checker)`
+- `vstack / review (PR reviewability)`
+
+Callers without `reviewer_checks: true` retain `vstack / findings`. When
+migrating, replace that requirement with the verified reviewer statuses
+before merging subsequent PRs. Restore the old rule if reverting the caller.
 
 Verify effective rules and report pending checks, missing permissions
 or plan restrictions. Leave unrelated settings unchanged.

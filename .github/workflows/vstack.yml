@@ -2,6 +2,10 @@ name: vstack
 
 on:
   workflow_call:
+    inputs:
+      reviewer_checks:
+        type: boolean
+        default: false
     secrets:
       OPENAI_API_KEY:
         required: true
@@ -12,8 +16,16 @@ permissions: {}
 
 # Only a newer PR update should cancel an automatic review. Comments run separately.
 concurrency:
-  group: vstack-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.comment.id || github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request_target' || github.event_name == 'pull_request' }}
+  group: >-
+    vstack-${{ github.workflow }}-${{ github.event_name }}-${{
+      github.event.comment.id || github.event.pull_request.number ||
+      github.event.workflow_run.pull_requests[0].number ||
+      (github.event.workflow_run.head_repository.id &&
+        format('{0}-{1}', github.event.workflow_run.head_repository.id, github.event.workflow_run.head_branch)) ||
+      github.run_id }}
+  cancel-in-progress: >-
+    ${{ github.event_name == 'pull_request_target' || github.event_name == 'pull_request' ||
+        github.event.workflow_run.event == 'pull_request' }}
 
 jobs:
   target:
@@ -21,6 +33,7 @@ jobs:
       github.run_attempt == 1 && (
         github.event_name == 'pull_request_target' ||
         github.event_name == 'pull_request' ||
+        github.event.workflow_run.event == 'pull_request' ||
         (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
           (startsWith(github.event.comment.body, '/') || startsWith(github.event.comment.body, '@vicatnight'))) ||
         (github.event_name == 'pull_request_review_comment' && github.event.comment.in_reply_to_id)
@@ -29,6 +42,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      statuses: write
     outputs:
       number: ${{ steps.route.outputs.number }}
       api_path: ${{ steps.route.outputs.api_path }}
@@ -49,6 +63,7 @@ jobs:
         id: route
         env:
           GH_TOKEN: ${{ github.token }}
+          REVIEWER_CHECKS: ${{ inputs.reviewer_checks }}
           VSTACK_NAME: ${{ vars.VSTACK_NAME }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
         run: bun scripts/target.ts
@@ -68,8 +83,9 @@ jobs:
       issues: write
       pull-requests: write
       statuses: write
-    uses: ./.github/workflows/review.lock.yml
+    uses: ./.github/workflows/reviewer.yml
     with:
+      reviewer_checks: ${{ inputs.reviewer_checks }}
       api_path: ${{ needs.target.outputs.api_path }}
       reviewer: ${{ matrix.reviewer }}
       number: ${{ needs.target.outputs.number }}
@@ -82,7 +98,7 @@ jobs:
 
   findings:
     needs: [target, review]
-    if: ${{ !github.event.comment.in_reply_to_id }}
+    if: ${{ !inputs.reviewer_checks && !github.event.comment.in_reply_to_id }}
     runs-on: ubuntu-slim
     permissions:
       contents: read

@@ -1,5 +1,6 @@
 import { appendFileSync } from "node:fs";
 import { $ } from "bun";
+import { postStatus, reviewContext, reviewerLabel } from "./reviewer-status";
 import { allReviewers, reviewerFromBody } from "./reviewers";
 
 const env = process.env;
@@ -14,6 +15,9 @@ function isReviewCommand(body: string) {
 
 async function reviewersForEvent() {
   switch (env.GITHUB_EVENT_NAME) {
+    case "workflow_run":
+      return event.action === "requested" && event.workflow_run.event === "pull_request" ? allReviewers : [];
+
     case "pull_request":
     case "pull_request_target":
       return ["opened", "reopened", "synchronize"].includes(event.action) ? allReviewers : [];
@@ -46,24 +50,49 @@ function gatewayPath(baseUrl: string) {
   return path;
 }
 
-const pullRequestNumber = event.pull_request?.number ?? event.issue?.number;
-if (!Number.isSafeInteger(pullRequestNumber)) process.exit(0);
+type PullRequest = {
+  number: number;
+  state: string;
+  head: { sha: string; ref: string; repo: { id: number } | null };
+  base: { sha: string };
+};
+
+async function findPullRequest(): Promise<PullRequest | undefined> {
+  if (env.GITHUB_EVENT_NAME !== "workflow_run") {
+    const number = event.pull_request?.number ?? event.issue?.number;
+    if (!Number.isSafeInteger(number)) return;
+    return event.pull_request ?? (await $`gh api ${pullsApi}/${number}`.json());
+  }
+
+  // Fork runs can omit pull_requests. Match the live head before posting anything.
+  const run = event.workflow_run;
+  if (!run.head_repository || !/^[a-f0-9]{40}$/.test(run.head_sha)) return;
+  const pages: PullRequest[][] =
+    await $`gh api repos/${env.GITHUB_REPOSITORY}/commits/${run.head_sha}/pulls --paginate --slurp`.json();
+  const numbers = run.pull_requests.map((pr: { number: number }) => pr.number);
+  const matches = pages.flat().filter(pr =>
+    pr.state === "open" && pr.head.sha === run.head_sha && pr.head.ref === run.head_branch &&
+    pr.head.repo?.id === run.head_repository.id && (!numbers.length || numbers.includes(pr.number))
+  );
+  if (matches.length === 1) return matches[0];
+}
 
 const reviewers = await reviewersForEvent();
 if (!reviewers.length) process.exit(0);
-const matrix = reviewers.map(reviewer => ({
-  reviewer,
-  label: reviewer.replace(/^pr-/, "PR-").replaceAll("-", " "),
-}));
+const pullRequest = await findPullRequest();
+if (!pullRequest || pullRequest.state !== "open") process.exit(0);
+const apiPath = gatewayPath(env.OPENAI_BASE_URL ?? "");
+const matrix = reviewers.map(reviewer => ({ reviewer, label: reviewerLabel(reviewer) }));
 
-// Top-level comments carry only an issue and a link to the pull request.
-const pullRequest = event.pull_request ?? (await $`gh api ${pullsApi}/${pullRequestNumber}`.json());
-if (pullRequest.state !== "open") process.exit(0);
+if (env.REVIEWER_CHECKS === "true" && !event.comment?.in_reply_to_id) {
+  for (const reviewer of reviewers)
+    await postStatus(pullRequest.head.sha, reviewContext(reviewer), "pending", "Review in progress");
+}
 
 appendFileSync(
   env.GITHUB_OUTPUT!,
   [
-    `api_path=${gatewayPath(env.OPENAI_BASE_URL ?? "")}`,
+    `api_path=${apiPath}`,
     `number=${pullRequest.number}`,
     `base=${pullRequest.base.sha}`,
     `head=${pullRequest.head.sha}`,
