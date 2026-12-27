@@ -101,9 +101,14 @@ safe-outputs:
 ## Assignment
 
 Review PR #${{ inputs.number }} as **${{ inputs.reviewer }}**.
-Use read-only `gh` via Bash (`--repo ${{ github.repository }}`, no checkout).
-Inspect the PR diff (${{ inputs.base }}...${{ inputs.head }}), surrounding
-code and threads. If blocked, call report_incomplete and stop.
+Use read-only `gh` via Bash without checkout. The proxy rejects some
+`gh pr view` field combinations. Use REST instead, with
+`repo=repos/${{ github.repository }}` and `pr=$repo/pulls/${{ inputs.number }}`.
+Read `gh api "$pr"` for the description and revisions. Use `gh api --paginate`
+on `"$pr/files"`, `"$pr/comments"` and `"$repo/issues/${{ inputs.number }}/comments"`
+for patches, inline threads and discussion. Inspect the surrounding code
+at ${{ inputs.base }} and ${{ inputs.head }}. If a required read is blocked,
+call report_incomplete and stop.
 
 Find the caller's contribution guide at the PR base. List the root with
 `gh api "repos/${{ github.repository }}/contents?ref=${{ inputs.base }}" --jq 'map(.path)'`.
