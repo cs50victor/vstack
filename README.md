@@ -27,16 +27,8 @@ code quality, evidence and PR scope in a single review. Install one caller.
 
 ### Pullfrog
 
-Have your setup agent follow the [CLI setup](docs/pullfrog.md#agent-setup).
-It checks app access and provider settings, applies the review instructions
-and verifies the saved settings. You handle sign-in, app access or manual
-installation verification only when needed.
-
-Use your console key and model, or override them with the `OPENAI_API_KEY`
-Actions secret and `PULLFROG_MODEL` variable (for example `openai/gpt-6.3-astra`).
-With the GitHub key, `OPENAI_BASE_URL` optionally selects your gateway.
-No `agent.yml` is needed. Comment `@pullfrog review this` for a manual review.
-The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
+Follow [Pullfrog’s setup guide](https://pullfrog.com/docs/getting-started), then
+check the [vstack prompt and expected results](docs/pullfrog.md#single-agent).
 
 ### Three vstack reviewers
 
