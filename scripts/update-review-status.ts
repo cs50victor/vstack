@@ -1,6 +1,6 @@
-import { $ } from "bun";
-import { postStatus, reviewContext, runsUrl, runUrl } from "./reviewer-status";
-import { allReviewers, reviewerFromBody } from "./reviewers";
+import { github } from "./github.ts";
+import { postStatus, reviewContext, runsUrl, runUrl } from "./reviewer-status.ts";
+import { allReviewers, reviewerFromBody } from "./reviewers.ts";
 
 const [owner, repo] = process.env.GITHUB_REPOSITORY!.split("/");
 
@@ -40,9 +40,9 @@ type Status = {
 type Update = { kind: "refresh" } | { kind: "review"; reviewer: string; result: string | undefined };
 
 export async function updateReviewStatus(number: string | number, head: string, update: Update) {
-  const pages = await $`gh api graphql --paginate --slurp \
-    -f query=${query} -f owner=${owner} -f repo=${repo} \
-    -F number=${number} -f head=${head}`.json();
+  const pages = await github("graphql", "--paginate", "--slurp",
+    "-f", `query=${query}`, "-f", `owner=${owner}`, "-f", `repo=${repo}`,
+    "-F", `number=${number}`, "-f", `head=${head}`);
   const repository = pages.at(-1).data.repository;
   if (repository.pullRequest.state !== "OPEN") return;
   if (update.kind === "refresh" && repository.pullRequest.headRefOid !== head) return;

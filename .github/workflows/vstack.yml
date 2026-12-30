@@ -53,16 +53,13 @@ jobs:
           ref: ${{ job.workflow_sha }}
           sparse-checkout: scripts
           persist-credentials: false
-      - uses: oven-sh/setup-bun@v2.2.0
-        with:
-          bun-version-file: .bun-version
       - name: Refresh checks or select reviewers
         id: route
         env:
           GH_TOKEN: ${{ github.token }}
           VSTACK_NAME: ${{ vars.VSTACK_NAME }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
-        run: bun scripts/target.ts
+        run: node scripts/target.ts
 
   review:
     name: ${{ matrix.label }}

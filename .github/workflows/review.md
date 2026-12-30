@@ -91,18 +91,13 @@ safe-outputs:
         path: vstack
         sparse-checkout: scripts
         persist-credentials: false
-    - name: Set up Bun
-      # gh-aw: ignore[action-pin] -- The compiler pins this tag in review.lock.yml.
-      uses: oven-sh/setup-bun@v2.2.0
-      with:
-        bun-version-file: vstack/.bun-version
     - name: Validate review output and add refresh instructions
       env:
         REVIEW_OUTPUT: ${{ steps.setup-agent-output-env.outputs.GH_AW_AGENT_OUTPUT }}
         THREAD_ID: ${{ inputs.thread }}
         REVIEWER: ${{ inputs.reviewer }}
         PR_NUMBER: ${{ inputs.number }}
-      run: bun vstack/scripts/verify.ts
+      run: node vstack/scripts/verify.ts
 ---
 
 ## Assignment
