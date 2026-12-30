@@ -18,9 +18,8 @@ run three specialized agents in parallel. Install one caller, not all three.
 
 2. Copy [.agents/](.agents/) into the same root. Keep existing skills.
 3. Copy [.github/pull_request_template.md](.github/pull_request_template.md)
-   to the same path. Copy [.github/pullfrog.yml](.github/pullfrog.yml) to
-   `.github/workflows/pullfrog.yml`. For existing installations, follow the
-   [migration steps](docs/pullfrog.md#checks-and-migration) first.
+   to the same path. Copy the chosen workflow from the table above into
+   `.github/workflows/`. Before switching, check the [migration steps](docs/pullfrog.md#checks-and-migration).
 4. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
    in your repository. Split the copied files, dev tools, hooks and CI into
    focused PRs. Start with `<type>: setup (1/n) <summary>`, replacing `n`
@@ -28,26 +27,13 @@ run three specialized agents in parallel. Install one caller, not all three.
 
 ### Pullfrog
 
-Have your setup agent follow the [CLI setup](docs/pullfrog.md#agent-setup).
-It checks app access and provider settings, applies the review instructions
-and verifies the saved settings. You handle sign-in, app access or manual
-installation verification only when needed.
-
-Use your console key and model, or override them with the `OPENAI_API_KEY`
-Actions secret and `PULLFROG_MODEL` variable (for example `openai/gpt-6.3-astra`).
-With the GitHub key, `OPENAI_BASE_URL` optionally selects your gateway.
-No `agent.yml` is needed. Comment `@pullfrog review this` for a manual review.
-The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
+Follow [Pullfrog’s setup guide](https://pullfrog.com/docs/getting-started), then
+check the [vstack prompt and expected results](docs/pullfrog.md#single-agent).
 
 ### Pullfrog specialists
 
-For separate code quality, evidence and PR scope reviews, copy
-[pullfrog-specialists.yml](.github/pullfrog-specialists.yml) to
-`.github/workflows/pullfrog-specialists.yml` **instead**. Match the workflow
-name to your CI and set `review.mode` to `none` with the CLI. The agents
-use the same rubrics as gh-aw. A separate publisher combines the results into
-one inline review and updates three independent statuses. See [model overrides,
-refresh and installation](docs/pullfrog.md#specialized-agents).
+Use [pullfrog-specialists.yml](.github/pullfrog-specialists.yml) instead of
+`pullfrog.yml` and verify the [specialist checks](docs/pullfrog.md#specialized-agents).
 
 ### Three vstack reviewers
 

@@ -81,36 +81,16 @@ instead of silently installing gh-aw. For existing reviewers, follow the
 
 ### Pullfrog
 
-Run the [CLI setup](docs/pullfrog.md#agent-setup) for the user in the target
-checkout. Verify identity, app access, existing settings and provider before
-writing. Use `--repo OWNER/REPO` explicitly. Do not change shared billing or
-credentials. Hand off only the blocked step, then resume and verify it.
+Follow [Pullfrog’s setup guide](https://pullfrog.com/docs/getting-started) using
+[the vstack template](.github/pullfrog.yml). Verify the [review prompt and checks](docs/pullfrog.md#single-agent).
 
-For the default mode, copy [the template](.github/pullfrog.yml) to
-`.github/workflows/pullfrog.yml` through a PR. Do not add `agent.yml`.
-
-In **Settings → Secrets and variables → Actions**, these overrides are optional
-for Pullfrog:
-
-| Setting | Effect |
-| --- | --- |
-| Variable `PULLFROG_MODEL` | Use a provider-qualified model such as `openai/gpt-6.3-astra` with your own credentials. Unset it for normal console selection. |
-| Secret `OPENAI_API_KEY` | Use this key instead of the one stored in Pullfrog. |
-| Variable `OPENAI_BASE_URL` | With the GitHub key, use this gateway base URL without `/responses`. Otherwise use Pullfrog's provider settings. |
-
-Apply the [single-agent settings](docs/pullfrog.md#single-agent) and read
-them back with the CLI. Open a PR and push
-a second commit. Verify the selected model, one review per revision and the
-expected checks on the latest commit. Do not print credentials.
+Optional Actions overrides: `PULLFROG_MODEL` (e.g. `openai/gpt-6.3-astra`),
+`OPENAI_API_KEY` (secret) and `OPENAI_BASE_URL` (only with that secret).
 
 ### Pullfrog specialists
 
-When requested, use [the specialist caller](.github/pullfrog-specialists.yml)
-instead of the single-review template. Install it as `.github/workflows/pullfrog-specialists.yml`.
-Match `workflows: [CI]` to your CI workflow. Run the same CLI preflight, set
-`review.mode` to `none` and do not install `agent.yml`. Follow the [specialist guide](docs/pullfrog.md#specialized-agents)
-for per-role models. Verify three parallel jobs, one publisher and three
-statuses on a fresh PR. The workflow dispatch input refreshes statuses only.
+Use [the specialist caller](.github/pullfrog-specialists.yml) instead of
+`pullfrog.yml`. Verify the [specialist checks](docs/pullfrog.md#specialized-agents).
 
 ### Automatic reviews
 
