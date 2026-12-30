@@ -81,7 +81,7 @@ instead of silently installing gh-aw. For existing reviewers, follow the
 
 ### Pullfrog
 
-Follow the [Pullfrog setup](docs/pullfrog.md) and copy
+For one review (default), follow the [Pullfrog setup](docs/pullfrog.md) and copy
 [the template](.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`.
 Do not add `agent.yml` for Pullfrog-only repositories. Select **Verify manual
 installation** in Pullfrog after the workflow lands on the default branch.
@@ -98,6 +98,15 @@ for Pullfrog:
 Enable **Automations → Review PRs** for automatic reviews. Open a PR and push
 a second commit. Verify the selected model, one review per revision and the
 expected checks on the latest commit. Do not print credentials.
+
+### Pullfrog specialists
+
+When requested, use [the specialist caller](.github/pullfrog-specialists.yml)
+instead of the single-review template. Install it as `.github/workflows/pullfrog-specialists.yml`.
+Match `workflows: [CI]` to your CI workflow. Disable the app's automatic
+**Review PRs** and do not install `agent.yml`. Follow the [specialist guide](docs/pullfrog.md#specialized-agents)
+for per-role models. Verify three parallel jobs, one publisher and three
+statuses on a fresh PR. The workflow dispatch input refreshes statuses only.
 
 ### Automatic reviews
 
@@ -132,13 +141,13 @@ needs Actions write access in the base repository.
 Protect the default branch against direct pushes. Require PRs and passing CI
 using observed check names that run on every PR.
 
-For Pullfrog, `pullfrog` reports run status and `pullfrog-approval` reports the
+For single-agent Pullfrog, `pullfrog` reports run status and `pullfrog-approval` reports the
 verdict. Enable and verify the desired checks on every supported PR type before
 requiring them. Never require a manual-only check. When migrating, verify the new
 checks before retiring old ones, with owner approval. Preserve independent CI
 and required human reviews.
 
-For `agent.yml`, open a fresh PR without commenting. Verify these
+For Pullfrog specialists or `agent.yml`, open a fresh PR without commenting. Verify these
 statuses on its latest commit and require the observed names.
 
 - `vstack / review (code quality)`

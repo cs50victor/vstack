@@ -1,6 +1,7 @@
 # Set up Pullfrog as your vstack reviewer
 
-Use Pullfrog for a single review covering the three vstack rubrics. Its GitHub
+Choose [specialized agents](#specialized-agents) or the default single review.
+The single review covers all three vstack rubrics. Its GitHub
 App publishes directly, rather than through the separate vstack publisher.
 
 1. In [Pullfrog](https://pullfrog.com/console), grant the app access to the
@@ -47,9 +48,39 @@ App publishes directly, rather than through the separate vstack publisher.
    Open a maintainer PR, then push again. Confirm one review per revision.
    For manual-only reviews, leave automation off and comment `@pullfrog review this`.
 
+## Specialized agents
+
+Use this **instead of** automatic app reviews when you want one reviewer per
+rubric. Install the Pullfrog App and configure BYOK as above. Disable **Review
+PRs** in the console. Do not enable both callers. If you keep `pullfrog.yml`
+for manual mentions, those mentions still start the single agent.
+
+1. Copy [pullfrog-specialists.yml](../.github/pullfrog-specialists.yml) to
+   `.github/workflows/pullfrog-specialists.yml` on the default branch. Match
+   `workflows: [CI]` to your unprivileged PR workflow's name. This caller
+   references vstack's `main`; pin a reviewed revision for controlled updates.
+2. Each [custom action](https://pullfrog.com/docs/custom-workflows) uses
+   `PULLFROG_MODEL` or the console model unless overridden. Set optional
+   `PULLFROG_CODE_QUALITY_MODEL`, `PULLFROG_EVIDENCE_CHECKER_MODEL` and
+   `PULLFROG_PR_SCOPE_MODEL` Actions variables to select different models.
+   All three use the same optional key and gateway rules. Each agent can
+   consume model tokens and up to ten runner minutes.
+3. Open a PR. When CI is requested, vstack matches the open PR and revision.
+   The three jobs read PR data with a read-only `GH_TOKEN`, not a checkout
+   of the PR. They use the [shared rubrics](../.github/workflows/shared) and
+   return structured results. Only the publisher has PR write permission.
+   It rechecks the head, base and run ownership, combines matching findings
+   by location and normalized text, and posts at most one review. A clean
+   result needs no comment. Missing or invalid results mark the affected
+   role as an error; rejected publication errors all three.
+4. Check the three [vstack statuses](../REPO_ENV_SETUP.md#branch-protection),
+   not the native Pullfrog checks. After resolving threads, refresh with
+   `gh workflow run pullfrog-specialists.yml -R OWNER/REPO -f pr=NUMBER`.
+   Refresh does not run the models. A new PR push starts a new review.
+
 ## Checks and migration
 
-The [run check and approval verdict](https://pullfrog.com/docs/pr-reviews#status-checks)
+For the default single agent, the [run check and approval verdict](https://pullfrog.com/docs/pr-reviews#status-checks)
 are separate. A successful `pullfrog` run can still report defects. Enable
 `pullfrog-approval` for the review verdict. Verify coverage before requiring
 either check, including forks, bots and drafts if relevant.

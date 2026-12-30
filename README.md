@@ -2,13 +2,13 @@
 
 ## How to use vstack
 
-**Pullfrog is the default for new repositories.** It covers code quality,
-evidence and scope in one review. Use gh-aw only if you need three independent
-reviewers and statuses. Install one workflow, not both.
+**Pullfrog is the default for new repositories.** Start with one review or
+run three specialized agents in parallel. Install one caller, not all three.
 
 | Choose | When you want | Workflow to copy into `.github/workflows/` |
 | --- | --- | --- |
 | [Pullfrog](#pullfrog) (default) | Automatic re-reviews, a configurable model and an optional approval check | [pullfrog.yml](.github/pullfrog.yml) |
+| [Pullfrog specialists](#pullfrog-specialists) | Three parallel agents, per-role models, one publisher and three statuses | [pullfrog-specialists.yml](.github/pullfrog-specialists.yml) |
 | [gh-aw](#three-vstack-reviewers) (opt-in) | Separate code quality, evidence and scope reviews with an independent status for each | [agent.yml](.github/agent.yml) |
 
 1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
@@ -39,6 +39,16 @@ With the GitHub key, `OPENAI_BASE_URL` optionally selects your gateway.
 No `agent.yml` is needed. Comment `@pullfrog review this` for a manual review.
 The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
 
+### Pullfrog specialists
+
+For separate code quality, evidence and PR scope reviews, copy
+[pullfrog-specialists.yml](.github/pullfrog-specialists.yml) to
+`.github/workflows/pullfrog-specialists.yml` **instead**. Match the workflow
+name to your CI and turn off Pullfrog's automatic **Review PRs**. The agents
+use the same rubrics as gh-aw. A separate publisher combines the results into
+one inline review and updates three independent statuses. See [model overrides,
+refresh and installation](docs/pullfrog.md#specialized-agents).
+
 ### Three vstack reviewers
 
 For this opt-in setup, copy [.github/agent.yml](.github/agent.yml) to
@@ -66,7 +76,7 @@ Set spending limits at the gateway if needed.
 
 ## What gets reviewed
 
-The sections below describe the three-reviewer workflow. For Pullfrog, see
+The sections below describe the gh-aw workflow. For Pullfrog, see
 [review settings and checks](docs/pullfrog.md).
 
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
@@ -166,7 +176,7 @@ Commit the regenerated lockfile.
 ```sh
 bun test
 gh aw compile review
-gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog.yml
+gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog*.yml
 ```
 
 Check default and custom commands. A fork PR push selects all reviewers,
