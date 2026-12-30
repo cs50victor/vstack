@@ -1,0 +1,105 @@
+name: Pullfrog specialists
+
+on:
+  workflow_call:
+    secrets:
+      OPENAI_API_KEY:
+        required: false
+
+permissions: {}
+
+jobs:
+  target:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write
+    outputs:
+      head: ${{ steps.route.outputs.head }}
+      base: ${{ steps.route.outputs.base }}
+      number: ${{ steps.route.outputs.number }}
+      prompts: ${{ steps.route.outputs.prompts }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout: |
+            scripts
+            .github/workflows/shared
+          persist-credentials: false
+      - id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VSTACK_ENGINE: pullfrog
+        run: node scripts/target.ts
+
+  quality:
+    needs: target
+    if: needs.target.outputs.head != ''
+    uses: ./.github/workflows/pullfrog-reviewer.yml
+    permissions: &read
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+      id-token: write
+    with:
+      prompt: ${{ fromJSON(needs.target.outputs.prompts)['code-quality'] }}
+      model: ${{ vars.PULLFROG_CODE_QUALITY_MODEL }}
+    secrets: &provider
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+
+  evidence:
+    needs: target
+    if: needs.target.outputs.head != ''
+    uses: ./.github/workflows/pullfrog-reviewer.yml
+    permissions: *read
+    with:
+      prompt: ${{ fromJSON(needs.target.outputs.prompts)['evidence-checker'] }}
+      model: ${{ vars.PULLFROG_EVIDENCE_CHECKER_MODEL }}
+    secrets: *provider
+
+  scope:
+    needs: target
+    if: needs.target.outputs.head != ''
+    uses: ./.github/workflows/pullfrog-reviewer.yml
+    permissions: *read
+    with:
+      prompt: ${{ fromJSON(needs.target.outputs.prompts)['pr-scope'] }}
+      model: ${{ vars.PULLFROG_PR_SCOPE_MODEL }}
+    secrets: *provider
+
+  publish:
+    if: always() && needs.target.result == 'success' && needs.target.outputs.head != ''
+    needs: [target, quality, evidence, scope]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    concurrency:
+      group: publish-specialists-${{ needs.target.outputs.number }}
+      queue: max
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Publish one review and update checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.target.outputs.number }}
+          REVIEWED_HEAD: ${{ needs.target.outputs.head }}
+          REVIEWED_BASE: ${{ needs.target.outputs.base }}
+          QUALITY: ${{ needs.quality.result == 'success' && needs.quality.outputs.result || '' }}
+          EVIDENCE: ${{ needs.evidence.result == 'success' && needs.evidence.outputs.result || '' }}
+          SCOPE: ${{ needs.scope.result == 'success' && needs.scope.outputs.result || '' }}
+        run: node scripts/publish-pullfrog.ts

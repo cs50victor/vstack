@@ -1,0 +1,68 @@
+name: Pullfrog reviewer
+
+on:
+  workflow_call:
+    inputs:
+      prompt:
+        type: string
+        required: true
+      model:
+        type: string
+        required: false
+    secrets:
+      OPENAI_API_KEY:
+        required: false
+    outputs:
+      result:
+        value: ${{ jobs.review.outputs.result }}
+
+permissions: {}
+
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+      id-token: write
+    outputs:
+      result: ${{ steps.agent.outputs.result }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: agent
+        uses: pullfrog/pullfrog/pinned@v0.1.213
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULLFROG_MODEL: ${{ inputs.model || vars.PULLFROG_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_API_KEY != '' && vars.OPENAI_BASE_URL || '' }}
+        with:
+          push: disabled
+          shell: restricted
+          progress_comments: disabled
+          prompt: ${{ inputs.prompt }}
+          output_schema: |
+            {
+              "type": "object", "additionalProperties": false,
+              "required": ["complete", "findings"],
+              "properties": {
+                "complete": {"type": "boolean"},
+                "findings": {
+                  "type": "array", "maxItems": 5,
+                  "items": {
+                    "type": "object", "additionalProperties": false,
+                    "required": ["path", "line", "body"],
+                    "properties": {
+                      "path": {"type": "string", "minLength": 1, "maxLength": 512},
+                      "line": {"type": "integer", "minimum": 1},
+                      "body": {"type": "string", "minLength": 1, "maxLength": 1500}
+                    }
+                  }
+                }
+              }
+            }
