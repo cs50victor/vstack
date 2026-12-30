@@ -26,8 +26,9 @@ Title them `<type>: setup (1/n) <summary>`, `<type>: setup (2/n) <summary>`,
 and so on in merge order. Replace `n` with that count in every title.
 
 Base dependent PRs on their prerequisite so each diff shows only its own
-changes. After a squash merge, rebase only the remaining changes onto the
-updated default branch and verify the diff again.
+changes. After a squash merge, merge the updated default branch into the next
+PR's branch. Do not rebase it. Resolve any conflicts with the squashed commit
+and verify the diff again.
 
 ## 2. Configure development tools
 
