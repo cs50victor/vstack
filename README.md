@@ -2,13 +2,12 @@
 
 ## How to use vstack
 
-**Pullfrog is the default for new repositories.** Start with one review or
-run three specialized agents in parallel. Install one caller, not all three.
+**Pullfrog is the default for new repositories.** One agent checks
+code quality, evidence and PR scope in a single review. Install one caller.
 
 | Choose | When you want | Workflow to copy into `.github/workflows/` |
 | --- | --- | --- |
 | [Pullfrog](#pullfrog) (default) | Automatic re-reviews, a configurable model and an optional approval check | [pullfrog.yml](.github/pullfrog.yml) |
-| [Pullfrog specialists](#pullfrog-specialists) | Three parallel agents, per-role models, one publisher and three statuses | [pullfrog-specialists.yml](.github/pullfrog-specialists.yml) |
 | [gh-aw](#three-vstack-reviewers) (opt-in) | Separate code quality, evidence and scope reviews with an independent status for each | [agent.yml](.github/agent.yml) |
 
 1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
@@ -38,16 +37,6 @@ Actions secret and `PULLFROG_MODEL` variable (for example `openai/gpt-6.3-astra`
 With the GitHub key, `OPENAI_BASE_URL` optionally selects your gateway.
 No `agent.yml` is needed. Comment `@pullfrog review this` for a manual review.
 The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
-
-### Pullfrog specialists
-
-For separate code quality, evidence and PR scope reviews, copy
-[pullfrog-specialists.yml](.github/pullfrog-specialists.yml) to
-`.github/workflows/pullfrog-specialists.yml` **instead**. Match the workflow
-name to your CI and set `review.mode` to `none` with the CLI. The agents
-use the same rubrics as gh-aw. A separate publisher combines the results into
-one inline review and updates three independent statuses. See [model overrides,
-refresh and installation](docs/pullfrog.md#specialized-agents).
 
 ### Three vstack reviewers
 
@@ -176,7 +165,7 @@ Commit the regenerated lockfile.
 ```sh
 bun test
 gh aw compile review
-gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog*.yml
+gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog.yml
 ```
 
 Check default and custom commands. A fork PR push selects all reviewers,

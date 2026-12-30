@@ -34,4 +34,4 @@ jobs:
         run: |
           gh-aw compile review
           git diff --exit-code -- .github/workflows/review.lock.yml
-          gh-aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog*.yml
+          gh-aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog.yml

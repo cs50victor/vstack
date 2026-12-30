@@ -103,15 +103,6 @@ them back with the CLI. Open a PR and push
 a second commit. Verify the selected model, one review per revision and the
 expected checks on the latest commit. Do not print credentials.
 
-### Pullfrog specialists
-
-When requested, use [the specialist caller](.github/pullfrog-specialists.yml)
-instead of the single-review template. Install it as `.github/workflows/pullfrog-specialists.yml`.
-Match `workflows: [CI]` to your CI workflow. Run the same CLI preflight, set
-`review.mode` to `none` and do not install `agent.yml`. Follow the [specialist guide](docs/pullfrog.md#specialized-agents)
-for per-role models. Verify three parallel jobs, one publisher and three
-statuses on a fresh PR. The workflow dispatch input refreshes statuses only.
-
 ### Automatic reviews
 
 Only for the opt-in gh-aw setup, copy [agent.yml](.github/agent.yml) to
@@ -151,7 +142,7 @@ requiring them. Never require a manual-only check. When migrating, verify the ne
 checks before retiring old ones, with owner approval. Preserve independent CI
 and required human reviews.
 
-For Pullfrog specialists or `agent.yml`, open a fresh PR without commenting. Verify these
+For `agent.yml`, open a fresh PR without commenting. Verify these
 statuses on its latest commit and require the observed names.
 
 - `vstack / review (code quality)`
