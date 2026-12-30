@@ -48,6 +48,8 @@ Set spending limits at the gateway if needed.
 
 Each reviewer posts up to five inline findings and stays silent when
 there are no new findings. A new push cancels the previous automatic review.
+Each reviewer queues work separately per PR and reply thread. Replies to
+the same thread still queue together, but don't block a full review.
 
 ## What fails CI
 
