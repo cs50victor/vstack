@@ -28,7 +28,7 @@ on:
   roles: all
 concurrency:
   group: vstack-${{ github.run_id }}-${{ inputs.reviewer }}
-  job-discriminator: ${{ inputs.reviewer }}
+  job-discriminator: ${{ inputs.number }}-${{ inputs.reviewer }}-${{ inputs.thread }}
   cancel-in-progress: false
 permissions:
   contents: read
