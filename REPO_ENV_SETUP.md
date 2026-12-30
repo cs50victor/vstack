@@ -74,10 +74,35 @@ gh api repos/OWNER/REPO --jq '{
 }'
 ```
 
-Choose one review workflow with the repository owner. Preserve the existing
-choice on upgrades. For [Pullfrog](#pullfrog), skip the `agent.yml` steps below.
+Use [Pullfrog](#pullfrog) by default for new repositories. Skip the gh-aw
+caller unless the owner explicitly requests it. Report missing app access
+instead of silently installing gh-aw. For existing reviewers, follow the
+[migration steps](docs/pullfrog.md#checks-and-migration) before switching.
+
+### Pullfrog
+
+Follow the [Pullfrog setup](docs/pullfrog.md) and copy
+[the template](.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`.
+Do not add `agent.yml` for Pullfrog-only repositories. Select **Verify manual
+installation** in Pullfrog after the workflow lands on the default branch.
+
+In **Settings → Secrets and variables → Actions**, these overrides are optional
+for Pullfrog:
+
+| Setting | Effect |
+| --- | --- |
+| Variable `PULLFROG_MODEL` | Use a provider-qualified model such as `openai/gpt-6.3-astra` with your own credentials. Unset it for normal console selection. |
+| Secret `OPENAI_API_KEY` | Use this key instead of the one stored in Pullfrog. |
+| Variable `OPENAI_BASE_URL` | With the GitHub key, use this gateway base URL without `/responses`. Otherwise use Pullfrog's provider settings. |
+
+Enable **Automations → Review PRs** for automatic reviews. Open a PR and push
+a second commit. Verify the selected model, one review per revision and the
+expected checks on the latest commit. Do not print credentials.
 
 ### Automatic reviews
+
+Only for the opt-in gh-aw setup, copy [agent.yml](.github/agent.yml) to
+`.github/workflows/agent.yml` instead of installing Pullfrog.
 
 Use a CI workflow that runs on every `pull_request`. In the caller,
 replace `CI` in `workflows: [CI]` with its exact workflow name.
@@ -101,26 +126,6 @@ required `pr` input from the [caller](.github/agent.yml) to the default
 branch. Verify a [refresh](README.md#commands-and-replies) on an open PR.
 Only the target job should run. The person or app starting the refresh
 needs Actions write access in the base repository.
-
-### Pullfrog
-
-Follow the [Pullfrog setup](docs/pullfrog.md) and copy
-[the template](.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`.
-Do not add `agent.yml` for Pullfrog-only repositories. Select **Verify manual
-installation** in Pullfrog after the workflow lands on the default branch.
-
-In **Settings → Secrets and variables → Actions**, these overrides are optional
-for Pullfrog:
-
-| Setting | Effect |
-| --- | --- |
-| Variable `PULLFROG_MODEL` | Use a provider-qualified model such as `openai/gpt-6.3-astra` with your own credentials. Unset it for normal console selection. |
-| Secret `OPENAI_API_KEY` | Use this key instead of the one stored in Pullfrog. |
-| Variable `OPENAI_BASE_URL` | With the GitHub key, use this gateway base URL without `/responses`. Otherwise use Pullfrog's provider settings. |
-
-Enable **Automations → Review PRs** for automatic reviews. Open a PR and push
-a second commit. Verify the selected model, one review per revision and the
-expected checks on the latest commit. Do not print credentials.
 
 ### Branch protection
 

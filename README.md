@@ -2,12 +2,14 @@
 
 ## How to use vstack
 
-Choose one review workflow. Both use the same contribution guides, skills and PR template.
+**Pullfrog is the default for new repositories.** It covers code quality,
+evidence and scope in one review. Use gh-aw only if you need three independent
+reviewers and statuses. Install one workflow, not both.
 
 | Choose | When you want | Workflow to copy into `.github/workflows/` |
 | --- | --- | --- |
-| [Pullfrog](#pullfrog) | One GitHub App review with automatic re-reviews, a configurable model and optional approval check | [pullfrog.yml](.github/pullfrog.yml) |
-| [Three vstack reviewers](#three-vstack-reviewers) | Separate code quality, evidence and scope findings with an independent required status for each | [agent.yml](.github/agent.yml) |
+| [Pullfrog](#pullfrog) (default) | Automatic re-reviews, a configurable model and an optional approval check | [pullfrog.yml](.github/pullfrog.yml) |
+| [gh-aw](#three-vstack-reviewers) (opt-in) | Separate code quality, evidence and scope reviews with an independent status for each | [agent.yml](.github/agent.yml) |
 
 1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
    directory into your repository root. Merge local rules into the root guide.
@@ -16,11 +18,14 @@ Choose one review workflow. Both use the same contribution guides, skills and PR
 
 2. Copy [.agents/](.agents/) into the same root. Keep existing skills.
 3. Copy [.github/pull_request_template.md](.github/pull_request_template.md)
-   to the same path and install your chosen workflow. Preserve existing rules.
-4. Tell your coding agent which reviewer you chose and ask it to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
+   to the same path. Copy [.github/pullfrog.yml](.github/pullfrog.yml) to
+   `.github/workflows/pullfrog.yml`. For existing installations, follow the
+   [migration steps](docs/pullfrog.md#checks-and-migration) first.
+4. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
    in your repository. Split the copied files, dev tools, hooks and CI into
    focused PRs. Start with `<type>: setup (1/n) <summary>`, replacing `n`
    with the number of PRs this repository needs.
+
 ### Pullfrog
 
 Install the GitHub App on the selected repository. After `pullfrog.yml` lands
@@ -35,6 +40,9 @@ No `agent.yml` is needed. Comment `@pullfrog review this` for a manual review.
 The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
 
 ### Three vstack reviewers
+
+For this opt-in setup, copy [.github/agent.yml](.github/agent.yml) to
+`.github/workflows/agent.yml` instead of installing Pullfrog.
 
 1. In **Settings → Secrets and variables → Actions**, add the secret
    `OPENAI_API_KEY` and the variable `OPENAI_BASE_URL` with your gateway URL,
@@ -143,7 +151,8 @@ Start with the [shared guide](CONTRIBUTING.md) and [vstack coding standards](COD
 Define the observable outcome for callers. Resolve open decisions through
 [grilling](.agents/skills/grilling/SKILL.md).
 
-For caller changes, update the [template](.github/agent.yml) and document
+For caller changes, update the [Pullfrog template](.github/pullfrog.yml)
+or [gh-aw caller](.github/agent.yml) and document
 required permissions and secrets. Explain rollback limits in the
 [PR description](.github/pull_request_template.md). Published comments survive a revert.
 
@@ -157,7 +166,7 @@ Commit the regenerated lockfile.
 ```sh
 bun test
 gh aw compile review
-gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml
+gh aw lint .github/workflows/review.md .github/workflows/*.yml .github/agent.yml .github/pullfrog.yml
 ```
 
 Check default and custom commands. A fork PR push selects all reviewers,
