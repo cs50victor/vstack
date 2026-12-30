@@ -118,6 +118,11 @@ set the `GH_AW_DEFAULT_OTLP_ENDPOINT` variable to the collector base URL.
 For authentication, store comma-separated `key=value` headers in the
 `GH_AW_DEFAULT_OTLP_HEADERS` secret using a separate collector credential.
 
+## Optional Pullfrog comparison
+
+To try a second opinion on one PR, follow the [Pullfrog pilot](docs/pullfrog.md).
+The template is inactive here. It does not replace the three vstack checks.
+
 ## Contributing
 
 Start with the [shared guide](CONTRIBUTING.md) and [vstack coding standards](CODING_STANDARDS.md).

@@ -1,0 +1,49 @@
+name: Pullfrog
+run-name: ${{ inputs.name || github.workflow }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        type: string
+        description: Agent prompt
+        required: true
+      name:
+        type: string
+        description: Run name
+
+permissions: {}
+
+jobs:
+  pullfrog:
+    if: >-
+      github.actor == 'pullfrog[bot]' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require the review gateway
+        env:
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          [[ -n "$OPENAI_API_KEY" && "$OPENAI_BASE_URL" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?(/[a-zA-Z0-9._~/-]*)?$ && ! "$OPENAI_BASE_URL" =~ /responses/*$ ]] || {
+            echo "::error::Set OPENAI_API_KEY and an HTTPS OPENAI_BASE_URL without /responses."
+            exit 1
+          }
+      - name: Run agent
+        uses: pullfrog/pullfrog/pinned@0edc85e4f2a15dc8a7ef5c09f52771821b6f9745 # v0.1.213
+        with:
+          prompt: ${{ inputs.prompt }}
+          push: disabled
+          shell: disabled
+          timeout: 12m
+        env:
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
