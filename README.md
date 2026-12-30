@@ -2,32 +2,48 @@
 
 ## How to use vstack
 
+Choose one review workflow. Both use the same contribution guides, skills and PR template.
+
+| Choose | When you want | Workflow to copy into `.github/workflows/` |
+| --- | --- | --- |
+| [Pullfrog](#pullfrog) | One GitHub App review with automatic re-reviews, a configurable model and optional approval check | [pullfrog.yml](.github/pullfrog.yml) |
+| [Three vstack reviewers](#three-vstack-reviewers) | Separate code quality, evidence and scope findings with an independent required status for each | [agent.yml](.github/agent.yml) |
+
 1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)
    directory into your repository root. Merge local rules into the root guide.
    GitHub prioritizes `.github/CONTRIBUTING.md`. If present, point it to
    `[Contributing](../CONTRIBUTING.md)`.
 
 2. Copy [.agents/](.agents/) into the same root. Keep existing skills.
-3. In **Settings → Secrets and variables → Actions**, add these two values.
-   - **Secret** `OPENAI_API_KEY` with your gateway key.
-   - **Variable** `OPENAI_BASE_URL` with your gateway URL, such as
-     `https://gateway.example/v1`. Leave off `/responses`.
-4. Copy the GitHub templates. Preserve existing rules.
-
-   | From vstack | To your repository |
-   | --- | --- |
-   | [.github/agent.yml](.github/agent.yml) | `.github/workflows/agent.yml` |
-   | [.github/pull_request_template.md](.github/pull_request_template.md) | `.github/pull_request_template.md` |
-
-5. Ask your coding agent to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
+3. Copy [.github/pull_request_template.md](.github/pull_request_template.md)
+   to the same path and install your chosen workflow. Preserve existing rules.
+4. Tell your coding agent which reviewer you chose and ask it to follow [REPO_ENV_SETUP.md](REPO_ENV_SETUP.md)
    in your repository. Split the copied files, dev tools, hooks and CI into
    focused PRs. Start with `<type>: setup (1/n) <summary>`, replacing `n`
    with the number of PRs this repository needs.
-6. [Match the CI workflow name and event policy](REPO_ENV_SETUP.md#automatic-reviews).
-7. Merge the setup PRs in order. Open a new PR without commenting.
+### Pullfrog
+
+Install the GitHub App on the selected repository. After `pullfrog.yml` lands
+on the default branch, choose **Verify manual installation** in Pullfrog.
+Enable **Automations → Review PRs** and use the [review instructions](docs/pullfrog.md)
+to cover code quality, evidence and scope in one pass.
+
+Use your console key and model, or override them with the `OPENAI_API_KEY`
+Actions secret and `PULLFROG_MODEL` variable (for example `openai/gpt-6.3-astra`).
+With the GitHub key, `OPENAI_BASE_URL` optionally selects your gateway.
+No `agent.yml` is needed. Comment `@pullfrog review this` for a manual review.
+The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
+
+### Three vstack reviewers
+
+1. In **Settings → Secrets and variables → Actions**, add the secret
+   `OPENAI_API_KEY` and the variable `OPENAI_BASE_URL` with your gateway URL,
+   such as `https://gateway.example/v1`. Leave off `/responses`.
+2. [Match the CI workflow name and event policy](REPO_ENV_SETUP.md#automatic-reviews).
+3. Merge the setup PRs in order. Open a new PR without commenting.
    Check that each reviewer appears once on the latest commit. Open the
    run in **Actions → vstack** to inspect individual jobs.
-8. Require the reviewer statuses in branch protection once verified.
+4. Require the reviewer statuses in branch protection once verified.
    Use `/vstack review` for a manual rerun.
 
 The caller tracks vstack’s `main`. Pin the reference to a reviewed commit
@@ -41,6 +57,9 @@ vstack disables gh-aw’s daily and per-run credit limits.
 Set spending limits at the gateway if needed.
 
 ## What gets reviewed
+
+The sections below describe the three-reviewer workflow. For Pullfrog, see
+[review settings and checks](docs/pullfrog.md).
 
 - [Code quality](.github/workflows/shared/code-quality.md) checks maintainability and the repository's coding standards.
 - [Evidence checker](.github/workflows/shared/evidence-checker.md) checks whether tests and reported results support the PR’s claims.
@@ -117,11 +136,6 @@ For [gh-aw telemetry](https://github.github.com/gh-aw/reference/open-telemetry/)
 set the `GH_AW_DEFAULT_OTLP_ENDPOINT` variable to the collector base URL.
 For authentication, store comma-separated `key=value` headers in the
 `GH_AW_DEFAULT_OTLP_HEADERS` secret using a separate collector credential.
-
-## Optional Pullfrog comparison
-
-To try a second opinion on one PR, follow the [Pullfrog pilot](docs/pullfrog.md).
-The template is inactive here. It does not replace the three vstack checks.
 
 ## Contributing
 

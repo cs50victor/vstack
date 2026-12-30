@@ -74,6 +74,9 @@ gh api repos/OWNER/REPO --jq '{
 }'
 ```
 
+Choose one review workflow with the repository owner. Preserve the existing
+choice on upgrades. For [Pullfrog](#pullfrog), skip the `agent.yml` steps below.
+
 ### Automatic reviews
 
 Use a CI workflow that runs on every `pull_request`. In the caller,
@@ -99,11 +102,11 @@ branch. Verify a [refresh](README.md#commands-and-replies) on an open PR.
 Only the target job should run. The person or app starting the refresh
 needs Actions write access in the base repository.
 
-### Optional Pullfrog review
+### Pullfrog
 
-Only when requested, follow the [Pullfrog pilot](docs/pullfrog.md) and copy
+Follow the [Pullfrog setup](docs/pullfrog.md) and copy
 [the template](.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`.
-Keep the vstack caller and required checks unchanged. Select **Verify manual
+Do not add `agent.yml` for Pullfrog-only repositories. Select **Verify manual
 installation** in Pullfrog after the workflow lands on the default branch.
 
 In **Settings → Secrets and variables → Actions**, these overrides are optional
@@ -115,16 +118,22 @@ for Pullfrog:
 | Secret `OPENAI_API_KEY` | Use this key instead of the one stored in Pullfrog. |
 | Variable `OPENAI_BASE_URL` | With the GitHub key, use this gateway base URL without `/responses`. Otherwise use Pullfrog's provider settings. |
 
-Keep automatic Pullfrog reviews off during comparison. Comment `@pullfrog review this`
-on a trusted PR and verify the selected model in the run log and the review on
-the intended commit. Do not print credentials.
+Enable **Automations → Review PRs** for automatic reviews. Open a PR and push
+a second commit. Verify the selected model, one review per revision and the
+expected checks on the latest commit. Do not print credentials.
 
 ### Branch protection
 
 Protect the default branch against direct pushes. Require PRs and passing CI
 using observed check names that run on every PR.
 
-After the caller lands, open a fresh PR without commenting. Verify these
+For Pullfrog, `pullfrog` reports run status and `pullfrog-approval` reports the
+verdict. Enable and verify the desired checks on every supported PR type before
+requiring them. Never require a manual-only check. When migrating, verify the new
+checks before retiring old ones, with owner approval. Preserve independent CI
+and required human reviews.
+
+For `agent.yml`, open a fresh PR without commenting. Verify these
 statuses on its latest commit and require the observed names.
 
 - `vstack / review (code quality)`
