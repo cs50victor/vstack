@@ -25,12 +25,16 @@ jobs:
       id-token: write
     steps:
       - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
           persist-credentials: false
       - name: Run agent
-        uses: pullfrog/pullfrog/pinned@0edc85e4f2a15dc8a7ef5c09f52771821b6f9745 # v0.1.213
+        uses: pullfrog/pullfrog/pinned@v0.1.213
+        env:
+          PULLFROG_MODEL: ${{ vars.PULLFROG_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_API_KEY != '' && vars.OPENAI_BASE_URL || '' }}
         with:
           prompt: ${{ inputs.prompt }}
           push: disabled

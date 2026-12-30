@@ -15,11 +15,20 @@ Do not make it a required check or use it where only vstack may publish.
    job's read-only contents permission does not limit that token. Keep shell
    isolation on. Disabling Pullfrog's shell tool is not a sandbox for an
    agent's own tools.
-3. Confirm **Billing → Providers → BYOK** has the intended key and choose a
-   matching model. The template uses [Pullfrog secrets](https://pullfrog.com/docs/api-keys)
-   without forwarding GitHub secrets. If you use a [gateway](https://pullfrog.com/docs/gateways),
-   verify the provider's base URL in Pullfrog. It does not inherit vstack's
-   `OPENAI_BASE_URL`. Leave the existing vstack credentials in place.
+3. Check **Billing → Providers → BYOK**. The GitHub
+   `OPENAI_API_KEY` secret overrides the [Pullfrog key](https://pullfrog.com/docs/api-keys)
+   when present. With that secret, the optional `OPENAI_BASE_URL` variable
+   selects your [gateway](https://pullfrog.com/docs/gateways) without `/responses`.
+   If the URL is unset, verify the provider's endpoint in Pullfrog. Without a
+   GitHub key, both settings come from Pullfrog so a repository URL cannot
+   redirect the account key.
+
+   Choose a model in the repository console or set the optional GitHub Actions
+   variable `PULLFROG_MODEL` to `openai/gpt-6.3-astra`, for example. This
+   [override](https://pullfrog.com/docs/models#model-resolution) takes precedence
+   over the console and `--model`, bypasses Router and OSS billing, and uses
+   your provider credentials. Unset it to restore Pullfrog's normal selection.
+   `VSTACK_MODEL` continues to control vstack independently.
 4. Copy [the template](../.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`
    on the repository's default branch through a reviewed PR. Keep `agent.yml`
    unchanged. Choose [Verify manual installation](https://pullfrog.com/docs/getting-started#manual-workflow-setup)

@@ -99,6 +99,26 @@ branch. Verify a [refresh](README.md#commands-and-replies) on an open PR.
 Only the target job should run. The person or app starting the refresh
 needs Actions write access in the base repository.
 
+### Optional Pullfrog review
+
+Only when requested, follow the [Pullfrog pilot](docs/pullfrog.md) and copy
+[the template](.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`.
+Keep the vstack caller and required checks unchanged. Select **Verify manual
+installation** in Pullfrog after the workflow lands on the default branch.
+
+In **Settings → Secrets and variables → Actions**, these overrides are optional
+for Pullfrog:
+
+| Setting | Effect |
+| --- | --- |
+| Variable `PULLFROG_MODEL` | Use a provider-qualified model such as `openai/gpt-6.3-astra` with your own credentials. Unset it for normal console selection. |
+| Secret `OPENAI_API_KEY` | Use this key instead of the one stored in Pullfrog. |
+| Variable `OPENAI_BASE_URL` | With the GitHub key, use this gateway base URL without `/responses`. Otherwise use Pullfrog's provider settings. |
+
+Keep automatic Pullfrog reviews off during comparison. Comment `@pullfrog review this`
+on a trusted PR and verify the selected model in the run log and the review on
+the intended commit. Do not print credentials.
+
 ### Branch protection
 
 Protect the default branch against direct pushes. Require PRs and passing CI
