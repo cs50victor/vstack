@@ -7,7 +7,7 @@ code quality, evidence and PR scope in a single review. Install one caller.
 
 | Choose | When you want | Workflow to copy into `.github/workflows/` |
 | --- | --- | --- |
-| [Pullfrog](#pullfrog) (default) | Automatic re-reviews, a configurable model and an optional approval check | [pullfrog.yml](.github/pullfrog.yml) |
+| [Pullfrog](#pullfrog) (default) | Automatic re-reviews, a configurable model and a P0/P1 verdict check | [pullfrog.yml](.github/pullfrog.yml) |
 | [gh-aw](#three-vstack-reviewers) (opt-in) | Separate code quality, evidence and scope reviews with an independent status for each | [agent.yml](.github/agent.yml) |
 
 1. Copy [CONTRIBUTING.md](CONTRIBUTING.md) and the entire [contributing/](contributing/)

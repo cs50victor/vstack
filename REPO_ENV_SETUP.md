@@ -82,7 +82,10 @@ instead of silently installing gh-aw. For existing reviewers, follow the
 ### Pullfrog
 
 Follow [Pullfrog’s setup guide](https://pullfrog.com/docs/getting-started) using
-[the vstack template](.github/pullfrog.yml). Verify the [review prompt and checks](docs/pullfrog.md#single-agent).
+[the vstack template](.github/pullfrog.yml). Apply the
+[read-only settings and review prompt](docs/pullfrog.md#single-agent).
+Enable both run status and approval verdict in the repository console.
+Copying the workflow alone does not turn on the verdict.
 
 Optional Actions overrides: `PULLFROG_MODEL` (e.g. `openai/gpt-6.3-astra`),
 `OPENAI_API_KEY` (secret) and `OPENAI_BASE_URL` (only with that secret).
@@ -120,9 +123,11 @@ needs Actions write access in the base repository.
 Protect the default branch against direct pushes. Require PRs and passing CI
 using observed check names that run on every PR.
 
-For single-agent Pullfrog, `pullfrog` reports run status and `pullfrog-approval` reports the
-verdict. Enable and verify the desired checks on every supported PR type before
-requiring them. Never require a manual-only check. When migrating, verify the new
+For single-agent Pullfrog, [verify the verdict](docs/pullfrog.md#checks-and-migration)
+on every supported PR type before requiring `pullfrog-approval` alongside CI.
+If any mergeable PR type lacks automatic coverage, report the gap and defer
+the requirement. `pullfrog` reports execution, not the verdict.
+Never require a manual-only check. When migrating, verify the new
 checks before retiring old ones, with owner approval. Preserve independent CI
 and required human reviews.
 
