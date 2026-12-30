@@ -81,8 +81,8 @@ You can also choose **Actions → vstack → Run workflow** and enter the PR
 number on the default branch. Existing installations need the updated
 [caller](.github/agent.yml) and [event policy](REPO_ENV_SETUP.md#automatic-reviews).
 
-A refresh on the default branch can also populate the repository’s Bun cache
-for later reviews. On a cache miss, setup downloads the pinned release.
+Routing, verification and status updates use the hosted runners' Node.js
+runtime (22.18+ or 24.2+). They don't install Bun or restore a runtime cache.
 
 Human replies to an inline finding ask the original reviewer to answer
 in that thread. Bot replies are ignored. Replies leave CI unchanged.

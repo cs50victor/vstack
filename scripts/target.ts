@@ -1,11 +1,11 @@
-import { appendFileSync } from "node:fs";
-import { $ } from "bun";
-import { postStatus, reviewContext, reviewerLabel } from "./reviewer-status";
-import { allReviewers, reviewerFromBody } from "./reviewers";
-import { updateReviewStatus } from "./update-review-status";
+import { appendFileSync, readFileSync } from "node:fs";
+import { github } from "./github.ts";
+import { postStatus, reviewContext, reviewerLabel } from "./reviewer-status.ts";
+import { allReviewers, reviewerFromBody } from "./reviewers.ts";
+import { updateReviewStatus } from "./update-review-status.ts";
 
 const env = process.env;
-const event = await Bun.file(env.GITHUB_EVENT_PATH!).json();
+const event = JSON.parse(readFileSync(env.GITHUB_EVENT_PATH!, "utf8"));
 const pullsApi = `repos/${env.GITHUB_REPOSITORY}/pulls`;
 
 function isReviewCommand(body: string) {
@@ -31,7 +31,7 @@ async function reviewersForEvent() {
       const rootCommentId = event.comment.in_reply_to_id;
       if (event.action !== "created" || !Number.isSafeInteger(rootCommentId)) return [];
       if (event.comment.user.type === "Bot") return [];
-      const rootComment = await $`gh api ${pullsApi}/comments/${rootCommentId}`.json();
+      const rootComment = await github(`${pullsApi}/comments/${rootCommentId}`);
       if (rootComment.user.login !== "github-actions[bot]") return [];
       if (rootComment.pull_request_url !== event.pull_request.url) return [];
       const reviewer = reviewerFromBody(rootComment.body);
@@ -60,7 +60,7 @@ type PullRequest = {
 };
 
 async function getPullRequest(number: number): Promise<PullRequest> {
-  return await $`gh api ${pullsApi}/${number}`.json();
+  return github(`${pullsApi}/${number}`);
 }
 
 async function findPullRequest(): Promise<PullRequest | undefined> {
@@ -74,7 +74,7 @@ async function findPullRequest(): Promise<PullRequest | undefined> {
   const run = event.workflow_run;
   if (!run.head_repository || !/^[a-f0-9]{40}$/.test(run.head_sha)) return;
   const pages: PullRequest[][] =
-    await $`gh api repos/${env.GITHUB_REPOSITORY}/commits/${run.head_sha}/pulls --paginate --slurp`.json();
+    await github(`repos/${env.GITHUB_REPOSITORY}/commits/${run.head_sha}/pulls`, "--paginate", "--slurp");
   const numbers = run.pull_requests.map((pr: { number: number }) => pr.number);
   const matches = pages.flat().filter(pr =>
     pr.state === "open" && pr.head.sha === run.head_sha && pr.head.ref === run.head_branch &&

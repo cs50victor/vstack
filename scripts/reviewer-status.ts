@@ -1,4 +1,4 @@
-import { $ } from "bun";
+import { github } from "./github.ts";
 
 export function reviewerLabel(reviewer: string) {
   return reviewer.replaceAll("-", " ");
@@ -18,6 +18,7 @@ export async function postStatus(
   description: string,
   targetUrl = runUrl,
 ) {
-  await $`gh api repos/${process.env.GITHUB_REPOSITORY}/statuses/${head} --silent \
-    -f state=${state} -f context=${context} -f description=${description} -f target_url=${targetUrl}`;
+  await github(`repos/${process.env.GITHUB_REPOSITORY}/statuses/${head}`, "--silent",
+    "-f", `state=${state}`, "-f", `context=${context}`,
+    "-f", `description=${description}`, "-f", `target_url=${targetUrl}`);
 }
