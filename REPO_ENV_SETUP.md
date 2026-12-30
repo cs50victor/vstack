@@ -81,10 +81,13 @@ instead of silently installing gh-aw. For existing reviewers, follow the
 
 ### Pullfrog
 
-For one review (default), follow the [Pullfrog setup](docs/pullfrog.md) and copy
-[the template](.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`.
-Do not add `agent.yml` for Pullfrog-only repositories. Select **Verify manual
-installation** in Pullfrog after the workflow lands on the default branch.
+Run the [CLI setup](docs/pullfrog.md#agent-setup) for the user in the target
+checkout. Verify identity, app access, existing settings and provider before
+writing. Use `--repo OWNER/REPO` explicitly. Do not change shared billing or
+credentials. Hand off only the blocked step, then resume and verify it.
+
+For the default mode, copy [the template](.github/pullfrog.yml) to
+`.github/workflows/pullfrog.yml` through a PR. Do not add `agent.yml`.
 
 In **Settings → Secrets and variables → Actions**, these overrides are optional
 for Pullfrog:
@@ -95,7 +98,8 @@ for Pullfrog:
 | Secret `OPENAI_API_KEY` | Use this key instead of the one stored in Pullfrog. |
 | Variable `OPENAI_BASE_URL` | With the GitHub key, use this gateway base URL without `/responses`. Otherwise use Pullfrog's provider settings. |
 
-Enable **Automations → Review PRs** for automatic reviews. Open a PR and push
+Apply the [single-agent settings](docs/pullfrog.md#single-agent) and read
+them back with the CLI. Open a PR and push
 a second commit. Verify the selected model, one review per revision and the
 expected checks on the latest commit. Do not print credentials.
 
@@ -103,8 +107,8 @@ expected checks on the latest commit. Do not print credentials.
 
 When requested, use [the specialist caller](.github/pullfrog-specialists.yml)
 instead of the single-review template. Install it as `.github/workflows/pullfrog-specialists.yml`.
-Match `workflows: [CI]` to your CI workflow. Disable the app's automatic
-**Review PRs** and do not install `agent.yml`. Follow the [specialist guide](docs/pullfrog.md#specialized-agents)
+Match `workflows: [CI]` to your CI workflow. Run the same CLI preflight, set
+`review.mode` to `none` and do not install `agent.yml`. Follow the [specialist guide](docs/pullfrog.md#specialized-agents)
 for per-role models. Verify three parallel jobs, one publisher and three
 statuses on a fresh PR. The workflow dispatch input refreshes statuses only.
 

@@ -28,10 +28,10 @@ run three specialized agents in parallel. Install one caller, not all three.
 
 ### Pullfrog
 
-Install the GitHub App on the selected repository. After `pullfrog.yml` lands
-on the default branch, choose **Verify manual installation** in Pullfrog.
-Enable **Automations → Review PRs** and use the [review instructions](docs/pullfrog.md)
-to cover code quality, evidence and scope in one pass.
+Have your setup agent follow the [CLI setup](docs/pullfrog.md#agent-setup).
+It checks app access and provider settings, applies the review instructions
+and verifies the saved settings. You handle sign-in, app access or manual
+installation verification only when needed.
 
 Use your console key and model, or override them with the `OPENAI_API_KEY`
 Actions secret and `PULLFROG_MODEL` variable (for example `openai/gpt-6.3-astra`).
@@ -44,7 +44,7 @@ The `pullfrog` check reports execution; `pullfrog-approval` reports the verdict.
 For separate code quality, evidence and PR scope reviews, copy
 [pullfrog-specialists.yml](.github/pullfrog-specialists.yml) to
 `.github/workflows/pullfrog-specialists.yml` **instead**. Match the workflow
-name to your CI and turn off Pullfrog's automatic **Review PRs**. The agents
+name to your CI and set `review.mode` to `none` with the CLI. The agents
 use the same rubrics as gh-aw. A separate publisher combines the results into
 one inline review and updates three independent statuses. See [model overrides,
 refresh and installation](docs/pullfrog.md#specialized-agents).
