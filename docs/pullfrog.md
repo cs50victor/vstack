@@ -10,6 +10,31 @@ For CLI setup, [install the CLI](https://pullfrog.com/docs/cli) and run `pullfro
 Verify that [.github/workflows/pullfrog.yml](../.github/pullfrog.yml) uses
 the intended model, `push: disabled` and `shell: restricted`.
 
+In the **repository** console, configure the reviewer without granting it
+permission to approve, merge or push code:
+
+| Section | Setting | Value |
+| --- | --- | --- |
+| Security | Code pushes | No code pushes for a review-only repository |
+| Automations → Review PRs | Review PRs and Re-review when new commits are pushed | On |
+| Review PRs | Add Pullfrog’s run status as a Check on pull requests | On |
+| Review PRs | Add Pullfrog’s approval verdict as a Check on pull requests | On |
+| Review PRs | Allow Pullfrog to approve PRs and Auto-merge approved PRs | Off |
+
+[Code pushes](https://pullfrog.com/docs/security#code-pushes) applies to the
+whole repository. If other automations need push access, preserve their
+policy. The template’s explicit `push: disabled` overrides **Full push access**
+for this workflow. **Signed commits** does not grant push access or enable
+review checks.
+
+If run status is already on, a maintainer with repository write access can
+enable just the verdict with the [CLI](https://pullfrog.com/docs/cli):
+
+```sh
+npx pullfrog@latest config set review.approval-check true --repo OWNER/REPO
+npx pullfrog@latest config get review.approval-check --repo OWNER/REPO
+```
+
 Merge this [review prompt](https://pullfrog.com/docs/instructions#review-instructions)
 into `prompts.review`:
 
@@ -29,7 +54,22 @@ could not be verified. Do not change code or approve the PR.
 
 ## Checks and migration
 
-- Open a PR, then push a second commit. Expect one review per revision covering all three checks.
-- Verify `pullfrog` reports execution and `pullfrog-approval` reports the verdict if enabled.
-- Mention `@pullfrog` on a finding and verify it replies in the same thread.
-- Before retiring old required checks, verify the replacements and get owner approval.
+The two [status checks](https://pullfrog.com/docs/pr-reviews#status-checks)
+answer different questions. `pullfrog` can succeed even when the review finds
+a bug. `pullfrog-approval` fails on P0 or P1 findings or unresolved earlier
+Pullfrog threads. P2 findings alone pass. Neither check blocks a merge until
+GitHub requires it.
+
+1. Open a ready PR and push a second commit without a CI skip instruction.
+   Check the latest head with `gh pr checks NUMBER --repo OWNER/REPO`.
+   Verify both checks and all three review perspectives. On a finding,
+   mention `@pullfrog` and verify it replies in the same thread.
+2. Check target branches, skipped accounts, bots, Pullfrog’s own PRs,
+   external contributors and drafts marked ready. Verify an automatic
+   verdict on each PR type that can merge. A skipped push, failed run or
+   cancellation can leave the head without a verdict. Request a fresh review
+   to unblock that head; fix coverage before requiring the check.
+3. Once verified, require `pullfrog-approval` from the Pullfrog app alongside
+   CI in the default branch rules. Preserve human review requirements.
+   Get owner approval before retiring old required checks. To roll back,
+   remove the new requirement before disabling verdict publication.
