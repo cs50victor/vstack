@@ -15,16 +15,17 @@ Do not make it a required check or use it where only vstack may publish.
    job's read-only contents permission does not limit that token. Keep shell
    isolation on. Disabling Pullfrog's shell tool is not a sandbox for an
    agent's own tools.
-3. Confirm the account uses BYOK before proceeding. Changing billing mode affects
-   other repositories. Select a manual OpenAI model supported by the repository's
-   [gateway](https://pullfrog.com/docs/gateways), not Smart or Router. Use the
-   existing `OPENAI_API_KEY` secret and `OPENAI_BASE_URL` variable. The provider
-   appends `/responses`. Do not pass credentials in a prompt. Pullfrog receives
-   the key and can send repository context to the model.
+3. Confirm **Billing → Providers → BYOK** has the intended key and choose a
+   matching model. The template uses [Pullfrog secrets](https://pullfrog.com/docs/api-keys)
+   without forwarding GitHub secrets. If you use a [gateway](https://pullfrog.com/docs/gateways),
+   verify the provider's base URL in Pullfrog. It does not inherit vstack's
+   `OPENAI_BASE_URL`. Leave the existing vstack credentials in place.
 4. Copy [the template](../.github/pullfrog.yml) to `.github/workflows/pullfrog.yml`
    on the repository's default branch through a reviewed PR. Keep `agent.yml`
-   unchanged. Choose **Verify manual installation** in the repository console.
-   Review [pinned releases](https://pullfrog.com/docs/versioning) for updates.
+   unchanged. Choose [Verify manual installation](https://pullfrog.com/docs/getting-started#manual-workflow-setup)
+   in the repository console. Compared with the example, this template also
+   limits dispatch to the bot on the default branch, sets timeouts, disables
+   pushes and the shell tool, and [pins releases](https://pullfrog.com/docs/versioning).
 5. In **Automations → Review PRs → Custom instructions**, use:
 
    > Check code quality, evidence and PR scope in one pass. Apply the base
