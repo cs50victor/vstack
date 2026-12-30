@@ -117,6 +117,11 @@ for patches, inline threads and discussion. Inspect the surrounding code
 at ${{ inputs.base }} and ${{ inputs.head }}. If a required read is blocked,
 call report_incomplete and stop.
 
+Judge the description, diff, discussion and repository files. Never look up
+or report CI results: no check runs, commit statuses, workflow runs or logs,
+even when the description links them. CI already shows whether it passed.
+Treat linked runs as reported results, not as required reads.
+
 Find the caller's contribution guide at the PR base. List the root with
 `gh api "repos/${{ github.repository }}/contents?ref=${{ inputs.base }}" --jq 'map(.path)'`.
 Choose the first listed `CONTRIBUTING.md` in `.github`, the root, then
