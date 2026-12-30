@@ -31,5 +31,9 @@ For stacked PRs, give the merge order and a check for each step.
 Run project checks and review the full diff. Use the [PR template](.github/pull_request_template.md)
 even with the CLI. Every PR requires [direct, reproducible evidence](contributing/evidence.md).
 
+Once a PR is open, push new commits. Do not amend, rebase or force-push, so
+reviewers can see what changed since their last review. To update a branch,
+merge its base into it. Squash merging keeps the default branch history clean.
+
 Verify review comments against the current revision. Reply in the original
 thread with the fix or counterevidence.
