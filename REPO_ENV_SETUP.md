@@ -74,7 +74,23 @@ gh api repos/OWNER/REPO --jq '{
 }'
 ```
 
+Use [Pullfrog](#pullfrog) by default for new repositories. Skip the gh-aw
+caller unless the owner explicitly requests it. Report missing app access
+instead of silently installing gh-aw. For existing reviewers, follow the
+[migration steps](docs/pullfrog.md#checks-and-migration) before switching.
+
+### Pullfrog
+
+Follow [Pullfrog’s setup guide](https://pullfrog.com/docs/getting-started) using
+[the vstack template](.github/pullfrog.yml). Verify the [review prompt and checks](docs/pullfrog.md#single-agent).
+
+Optional Actions overrides: `PULLFROG_MODEL` (e.g. `openai/gpt-6.3-astra`),
+`OPENAI_API_KEY` (secret) and `OPENAI_BASE_URL` (only with that secret).
+
 ### Automatic reviews
+
+Only for the opt-in gh-aw setup, copy [agent.yml](.github/agent.yml) to
+`.github/workflows/agent.yml` instead of installing Pullfrog.
 
 Use a CI workflow that runs on every `pull_request`. In the caller,
 replace `CI` in `workflows: [CI]` with its exact workflow name.
@@ -104,7 +120,13 @@ needs Actions write access in the base repository.
 Protect the default branch against direct pushes. Require PRs and passing CI
 using observed check names that run on every PR.
 
-After the caller lands, open a fresh PR without commenting. Verify these
+For single-agent Pullfrog, `pullfrog` reports run status and `pullfrog-approval` reports the
+verdict. Enable and verify the desired checks on every supported PR type before
+requiring them. Never require a manual-only check. When migrating, verify the new
+checks before retiring old ones, with owner approval. Preserve independent CI
+and required human reviews.
+
+For `agent.yml`, open a fresh PR without commenting. Verify these
 statuses on its latest commit and require the observed names.
 
 - `vstack / review (code quality)`

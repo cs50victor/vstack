@@ -1,0 +1,41 @@
+name: Pullfrog
+run-name: ${{ inputs.name || github.workflow }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        type: string
+        description: Agent prompt
+      name:
+        type: string
+        description: Run name
+
+permissions: {}
+
+jobs:
+  pullfrog:
+    if: >-
+      github.actor == 'pullfrog[bot]' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Run agent
+        uses: pullfrog/pullfrog/pinned@v0.1.213
+        env:
+          PULLFROG_MODEL: ${{ vars.PULLFROG_MODEL }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_BASE_URL: ${{ secrets.OPENAI_API_KEY != '' && vars.OPENAI_BASE_URL || '' }}
+        with:
+          prompt: ${{ inputs.prompt }}
+          push: disabled
+          shell: restricted
