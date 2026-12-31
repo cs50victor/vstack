@@ -53,6 +53,29 @@ In each PR, list the merge order, a reproducible check for that step,
 its result and any gaps. Confirm applicable CI passes on each PR.
 Promote recurring review findings to automated checks when reliable.
 
+### Optional CI on Depot
+
+Keep Pullfrog in GitHub Actions. For [automatic gh-aw reviews](#automatic-reviews),
+keep a GitHub Actions workflow running on every `pull_request` and name it
+in `agent.yml` under `workflow_run.workflows` (default `CI`). A Depot CI
+check alone cannot trigger that review.
+
+1. [Connect Depot Code Access and install the CLI](https://depot.dev/docs/ci/quickstart).
+   Run `depot login` and `depot ci migrate preflight` in the target checkout.
+2. On a branch, copy only the unprivileged CI workflow to
+   `.depot/workflows/ci.yml`. For Ubuntu 24.04, use
+   `runs-on: depot-ubuntu-24.04`. Check [compatibility](https://depot.dev/docs/ci/compatibility)
+   and keep review credentials out of CI.
+3. Run `depot ci run --workflow .depot/workflows/ci.yml` from a checkout
+   with only the intended changes. The CLI uploads local changes. Follow
+   the printed status command and check the test results.
+4. Open a PR and verify Depot runs automatically on its latest commit.
+   Check the [name and source](https://depot.dev/docs/ci/observability/github-checks)
+   in GitHub. A job named `check` in workflow `CI` can appear as `CI / check`.
+   With owner approval, [require the observed Depot check](#branch-protection).
+   Confirm it passes in `gh pr checks --required` before retiring duplicate
+   jobs and their old requirements.
+
 ## 4. Configure GitHub
 
 Replace `OWNER/REPO` with the verified repository. Enable squash-only
